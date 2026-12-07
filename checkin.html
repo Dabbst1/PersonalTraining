@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Phenom">
 <title>Check In — The Phenom Regime</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -227,6 +233,8 @@
     </div>
     <div class="calendar-grid" id="calendar-dow"></div>
     <div class="calendar-grid" id="calendar-grid" style="margin-top: 4px;"></div>
+
+    <div id="progress-charts"></div>
   </div>
 </main>
 
@@ -259,6 +267,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="preview-as.js"></script>
+<script src="progress-charts.js"></script>
 <script>
   let currentUser = null;
   let currentProgramId = null; // the program a new check-in gets tagged with
@@ -505,6 +514,7 @@
   }
 
   function renderProgressSummary() {
+    if (window.ProgressCharts) ProgressCharts.render(workoutLogs);
     const el = document.getElementById('progress-summary');
     const streak = computeStreak();
 

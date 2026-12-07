@@ -256,6 +256,8 @@ $$;
 
 
 -- ── RECENT ACTIVITY FEED ────────────────────────────────────────
+-- (free_sample_requests is created further down this file; the feed only
+-- reads it when it runs, so the order here doesn't matter.)
 create or replace function public.admin_recent_activity()
 returns table (
   kind text,
@@ -296,6 +298,9 @@ begin
       union all
       select 'inquiry', i.created_at, i.full_name, null::uuid, left(coalesce(i.main_goal, ''), 80)
       from inquiries i where not coalesce(i.flagged, false)
+      union all
+      select 'free_sample', f.last_requested_at, coalesce(f.full_name, f.email), null::uuid, 'Got the 3 free workouts'
+      from free_sample_requests f
     ) feed
     order by 2 desc
     limit 15;
@@ -314,3 +319,143 @@ grant execute on function public.admin_client_detail(uuid) to authenticated;
 grant execute on function public.admin_list_pending() to authenticated;
 grant execute on function public.admin_set_access(text, text, boolean) to authenticated;
 grant execute on function public.admin_recent_activity() to authenticated;
+
+
+-- ═══════════════════════════════════════════════════════════════
+-- FREE SAMPLE WORKOUTS — the "Try 3 workouts free" form on the homepage
+--
+-- A visitor enters their name + email and instantly gets three real
+-- workouts: Monday, Wednesday and Friday of Week 1 of the 8-Week Phenom
+-- Regime. Their email is saved as a lead so you can follow up; it shows
+-- in the back office (Clients → Free sample).
+--
+-- The rest of the program stays locked: the function only ever returns
+-- those three days, never the full program_content row.
+-- ═══════════════════════════════════════════════════════════════
+
+create table if not exists free_sample_requests (
+  email text primary key,               -- stored lowercase
+  full_name text,
+  request_count int not null default 1,
+  created_at timestamptz default now(),
+  last_requested_at timestamptz default now()
+);
+
+alter table free_sample_requests enable row level security;
+
+-- No one reads or writes this table directly from the browser. Visitors
+-- go through get_free_sample() below; admins read it through
+-- admin_list_sample_leads().
+drop policy if exists "Admins can view free sample leads" on free_sample_requests;
+create policy "Admins can view free sample leads"
+  on free_sample_requests for select
+  using (is_admin());
+
+create or replace function public.get_free_sample(visitor_email text, visitor_name text)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  clean_email text := lower(trim(coalesce(visitor_email, '')));
+  clean_name text := left(trim(coalesce(visitor_name, '')), 80);
+  sample_program text := 'phenom-regime-8wk';
+  sample_days text[] := array['Monday', 'Wednesday', 'Friday'];
+  week_one jsonb;
+  picked jsonb;
+  prog record;
+  existing record;
+begin
+  if clean_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]{2,}$' or length(clean_email) > 200 then
+    raise exception 'Please enter a valid email.';
+  end if;
+
+  -- Light abuse limit: the same email can ask again (lost the page, new
+  -- phone), but not hammer the form.
+  select * into existing from free_sample_requests where email = clean_email;
+  if found and existing.last_requested_at > now() - interval '10 seconds' then
+    raise exception 'Hang on a second and try again.';
+  end if;
+
+  insert into free_sample_requests (email, full_name)
+  values (clean_email, nullif(clean_name, ''))
+  on conflict (email) do update
+    set request_count = free_sample_requests.request_count + 1,
+        last_requested_at = now(),
+        full_name = coalesce(nullif(excluded.full_name, ''), free_sample_requests.full_name);
+
+  select id, name, weeks, price_cents into prog from programs where id = sample_program;
+
+  select pc.content -> 0 into week_one
+  from program_content pc
+  where pc.program_id = sample_program and pc.user_id is null;
+
+  if week_one is null then
+    raise exception 'The sample isn''t available right now. Please try again later.';
+  end if;
+
+  select coalesce(jsonb_agg(d order by array_position(sample_days, d ->> 'day')), '[]'::jsonb)
+  into picked
+  from jsonb_array_elements(week_one -> 'days') d
+  where d ->> 'day' = any(sample_days);
+
+  return json_build_object(
+    'program_id', prog.id,
+    'program_name', prog.name,
+    'weeks', prog.weeks,
+    'price_cents', prog.price_cents,
+    'focus', week_one ->> 'focus',
+    'days', picked
+  );
+end;
+$$;
+
+revoke execute on function public.get_free_sample(text, text) from public;
+grant execute on function public.get_free_sample(text, text) to anon, authenticated;
+
+
+-- Back office list of everyone who grabbed the free sample, and whether
+-- they've bought anything since (matched by email).
+create or replace function public.admin_list_sample_leads()
+returns table (
+  email text,
+  full_name text,
+  requested_at timestamptz,
+  request_count int,
+  bought boolean,
+  bought_program text
+)
+language plpgsql
+security definer
+set search_path = public
+stable
+as $$
+begin
+  if not is_admin() then
+    return;
+  end if;
+
+  return query
+    select f.email, f.full_name, f.created_at, f.request_count,
+      (bp.program_name is not null),
+      bp.program_name
+    from free_sample_requests f
+    left join lateral (
+      select pr.name::text as program_name
+      from auth.users u
+      join purchases p on p.user_id = u.id
+      join programs pr on pr.id = p.program_id
+      where lower(u.email) = f.email
+      union all
+      select pr.name::text
+      from pending_access pa join programs pr on pr.id = pa.program_id
+      where lower(pa.email) = f.email
+      limit 1
+    ) bp on true
+    order by f.created_at desc;
+end;
+$$;
+
+revoke execute on function public.admin_list_sample_leads() from public, anon;
+grant execute on function public.admin_list_sample_leads() to authenticated;

@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Phenom">
 <title>My Program — The Phenom Regime</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -233,6 +239,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="preview-as.js"></script>
+<script src="install-hint.js"></script>
+<script src="rest-timer.js"></script>
 <script>
   let currentUser = null;
   let currentPurchase = null;
@@ -678,6 +686,10 @@
         const textSpan = document.createElement('span');
         textSpan.textContent = ex;
         li.appendChild(textSpan);
+
+        // "rest 1 min" in the line → one-tap rest timer for that exercise
+        const restChip = window.RestTimer && RestTimer.chip(ex);
+        if (restChip) li.appendChild(restChip);
 
         if (videoUrl) {
           const demoBtn = document.createElement('button');

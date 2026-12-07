@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Phenom">
 <title>The Phenom Regime — Online Strength &amp; Fat-Loss Coaching</title>
 <link rel="preload" as="image" href="images/hero.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -713,6 +719,71 @@
     .nav-links { gap: 5px; }
     .nav-links a.nav-account, .nav-links a.nav-cta { padding: 6px 7px; font-size: 0.62rem; letter-spacing: 0.05em; }
   }
+
+  /* ── ABOUT THE COACH ── */
+  .coach-section { background: var(--dark); }
+  .coach-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: center; max-width: 1200px; }
+  .coach-photo { aspect-ratio: 4 / 5; background: var(--card); border: 1px solid var(--border); overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--grey); font-size: 0.9rem; text-align: center; padding: 24px; }
+  .coach-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .coach-role { font-family: 'Barlow Condensed', sans-serif; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--light-grey); margin-bottom: 24px; }
+  .coach-text p { font-size: 1rem; line-height: 1.75; color: var(--light-grey); margin-bottom: 16px; }
+  .coach-creds { list-style: none; margin-top: 28px; display: grid; gap: 10px; }
+  .coach-creds li { display: flex; gap: 12px; align-items: baseline; font-size: 0.95rem; color: var(--white); }
+  .coach-creds li::before { content: '✦'; color: var(--red); font-size: 0.8rem; }
+
+  /* ── CLIENT RESULTS ── */
+  .results-section { background: var(--black); }
+  .results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; margin-top: 56px; }
+  .result-card { background: var(--card); border: 1px solid var(--border); padding: 32px; display: flex; flex-direction: column; gap: 20px; }
+  .result-photo { aspect-ratio: 1 / 1; overflow: hidden; margin: -32px -32px 0; border-bottom: 1px solid var(--border); }
+  .result-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .result-quote { font-size: 1.02rem; line-height: 1.7; color: var(--white); flex: 1; }
+  .result-quote::before { content: '“'; display: block; font-family: 'Bebas Neue', sans-serif; font-size: 3.2rem; line-height: 0.6; color: var(--red); margin-bottom: 8px; }
+  .result-name { font-family: 'Barlow Condensed', sans-serif; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--white); }
+  .result-detail { font-size: 0.85rem; color: var(--grey); margin-top: 4px; }
+  .draft-flag { display: inline-block; background: #f2c14e; color: #111; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 5px 10px; margin-bottom: 18px; }
+
+  /* ── FREE SAMPLE ── */
+  .free-section { background: var(--black); border-top: 1px solid var(--border); }
+  .free-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: start; max-width: 1200px; }
+  .free-intro p { font-size: 1rem; line-height: 1.7; color: var(--light-grey); }
+  .free-points { list-style: none; margin-top: 24px; display: grid; gap: 10px; }
+  .free-points li { display: flex; gap: 12px; color: var(--white); font-size: 0.95rem; }
+  .free-points li span { color: var(--red); font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.05em; min-width: 44px; }
+  .free-form { background: var(--card); border: 1px solid var(--border); padding: 32px; display: grid; gap: 14px; }
+  .free-form label { font-family: 'Barlow Condensed', sans-serif; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--grey); display: grid; gap: 8px; }
+  .free-form input { background: var(--black); border: 1px solid var(--border); color: var(--white); padding: 14px 16px; font-family: 'Barlow', sans-serif; font-size: 1rem; outline: none; border-radius: 0; -webkit-appearance: none; }
+  .free-form input:focus { border-color: var(--red); }
+  .free-form .btn-primary { width: 100%; margin-top: 6px; }
+  .free-note { font-size: 0.8rem; color: var(--grey); line-height: 1.5; }
+  .free-error { color: #ff6b6b; font-size: 0.88rem; min-height: 1.2em; }
+  .free-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .sample-out { display: none; margin-top: 56px; max-width: 1200px; scroll-margin-top: 100px; }
+  .sample-out.show { display: block; }
+  .sample-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: 24px; }
+  .sample-head h3 { font-family: 'Bebas Neue', sans-serif; font-size: 2.2rem; letter-spacing: 0.03em; color: var(--white); line-height: 1; }
+  .sample-focus { color: var(--light-grey); font-size: 0.95rem; line-height: 1.6; max-width: 720px; margin-bottom: 24px; }
+  .sample-days { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .sample-day { background: var(--card); border: 1px solid var(--border); padding: 28px; }
+  .sample-day h4 { font-family: 'Barlow Condensed', sans-serif; font-size: 1.05rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--white); margin-bottom: 14px; }
+  .sample-day h4 small { display: block; color: var(--red); font-size: 0.75rem; letter-spacing: 0.2em; margin-bottom: 4px; }
+  .sample-day ul { list-style: none; display: grid; gap: 10px; }
+  .sample-day li { font-size: 0.92rem; line-height: 1.5; color: var(--light-grey); padding-left: 18px; position: relative; }
+  .sample-day li::before { content: '—'; position: absolute; left: 0; color: var(--grey); }
+  .sample-cta { margin-top: 28px; background: linear-gradient(135deg, rgba(200,16,46,0.16), rgba(200,16,46,0.03)); border: 1px solid var(--red); padding: 24px 28px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .sample-cta p { color: var(--light-grey); font-size: 0.95rem; line-height: 1.5; max-width: 620px; }
+  .sample-cta strong { color: var(--white); }
+  @media (max-width: 900px) {
+    .coach-grid, .free-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+    .coach-photo { max-width: 420px; }
+    .sample-days { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media print {
+    body.printing-sample > *:not(#free) { display: none !important; }
+    body.printing-sample #free .free-grid, body.printing-sample #sample-print, body.printing-sample .sample-cta { display: none !important; }
+    body.printing-sample #free, body.printing-sample .sample-day { background: #fff !important; color: #000 !important; border-color: #ccc !important; }
+    body.printing-sample .sample-day li, body.printing-sample .sample-focus, body.printing-sample .sample-head h3, body.printing-sample .sample-day h4 { color: #000 !important; }
+  }
 </style>
 </head>
 <body>
@@ -741,7 +812,7 @@
     <p class="hero-sub">Lose weight. Build real strength. Stay in shape year-round. No gimmicks. No quick fixes. Just structured training, consistency, and accountability.</p>
     <div class="hero-actions">
       <a href="#programs" class="btn-primary">View Programs</a>
-      <a href="#gallery" class="btn-ghost">See the Gallery</a>
+      <a href="#free" class="btn-ghost">Try 3 Free Workouts</a>
     </div>
   </div>
 </section>
@@ -830,6 +901,21 @@
   </div>
 </section>
 
+<!-- ABOUT THE COACH (filled from site-content.js; hidden until ready) -->
+<section class="coach-section" id="coach" hidden>
+  <div class="coach-grid">
+    <div class="coach-photo" id="coach-photo"></div>
+    <div class="coach-text">
+      <div id="coach-draft"></div>
+      <div class="section-label">Your Coach</div>
+      <h2 class="section-title" id="coach-name"></h2>
+      <div class="coach-role" id="coach-role"></div>
+      <div id="coach-paragraphs"></div>
+      <ul class="coach-creds" id="coach-creds"></ul>
+    </div>
+  </div>
+</section>
+
 <!-- VIDEO / TRAINING -->
 <section class="video-section" id="video">
   <div class="reveal">
@@ -853,6 +939,14 @@
       <p>Check-ins, program feedback, and accountability that keeps you on track when motivation isn't enough. You won't be doing this alone.</p>
     </div>
   </div>
+</section>
+
+<!-- CLIENT RESULTS (filled from site-content.js; hidden until ready) -->
+<section class="results-section" id="results" hidden>
+  <div id="results-draft"></div>
+  <div class="section-label">Client Results</div>
+  <h2 class="section-title">Real People.<br>Real Results.</h2>
+  <div class="results-grid" id="results-grid"></div>
 </section>
 
 <!-- PROGRAMS / PRICING -->
@@ -929,6 +1023,46 @@
       <p>Answer a few quick questions and get an instant recommendation. A coach will also follow up personally. Totally optional.</p>
     </div>
     <a href="#apply" class="btn-ghost">Get A Recommendation</a>
+  </div>
+</section>
+
+<!-- FREE SAMPLE WORKOUTS -->
+<section class="free-section" id="free">
+  <div class="free-grid">
+    <div class="free-intro reveal">
+      <div class="section-label">Free &bull; No Card Needed</div>
+      <h2 class="section-title">Try 3 Workouts<br>Free.</h2>
+      <p>Not ready to buy? Train with three real workouts from Week 1 of The Phenom Regime (8-Week). They're the same sessions paying clients get. See if the training fits you before you spend a dollar.</p>
+      <ul class="free-points">
+        <li><span>Mon</span>Chest &amp; Triceps, plus running and jump rope</li>
+        <li><span>Wed</span>Legs, plus running and jump rope</li>
+        <li><span>Fri</span>Cardio day: run, jump rope and your choice of bike, boxing or rowing</li>
+      </ul>
+    </div>
+    <form class="free-form reveal" id="free-form" novalidate>
+      <label>First Name<input type="text" id="free-name" autocomplete="given-name" maxlength="80" placeholder="Your first name"></label>
+      <label>Email<input type="email" id="free-email" autocomplete="email" maxlength="200" placeholder="you@email.com" required></label>
+      <div class="free-hp" aria-hidden="true"><label>Leave this empty<input type="text" id="free-website" tabindex="-1" autocomplete="off"></label></div>
+      <button type="submit" class="btn-primary" id="free-btn">Show Me The Workouts</button>
+      <div class="free-error" id="free-error"></div>
+      <p class="free-note">The workouts appear right here, instantly. We save your email so a coach can check in on how it went. No spam, ever.</p>
+    </form>
+  </div>
+
+  <div class="sample-out" id="sample-out">
+    <div class="sample-head">
+      <div>
+        <div class="section-label">Your Free Sample</div>
+        <h3 id="sample-title">Week 1</h3>
+      </div>
+      <button type="button" class="btn-ghost" id="sample-print">Save / Print</button>
+    </div>
+    <p class="sample-focus" id="sample-focus"></p>
+    <div class="sample-days" id="sample-days"></div>
+    <div class="sample-cta">
+      <p><strong>Liked it?</strong> The full program is <span id="sample-weeks">8</span> weeks of this, building every week, with a check-in calendar, progress tracking and your coach in your corner.</p>
+      <a href="#programs" class="btn-primary" id="sample-buy">Get The Full Program</a>
+    </div>
   </div>
 </section>
 
@@ -1050,6 +1184,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="stripe-config.js"></script>
+<script src="site-content.js"></script>
 <script>
   // Scroll reveal
   const observer = new IntersectionObserver((entries) => {
@@ -1317,6 +1452,93 @@
       noteEl.style.color = '#6bcf7f';
     });
   }
+</script>
+<script>
+// ── ABOUT + RESULTS: filled from site-content.js, hidden until ready ──
+(function () {
+  if (typeof SITE_CONTENT === 'undefined') return;
+  const draft = new URLSearchParams(location.search).has('draft');
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const flag = '<div class="draft-flag">Draft preview · only shows with ?draft=1</div>';
+
+  const a = SITE_CONTENT.about;
+  if (a && (a.ready || draft)) {
+    document.getElementById('coach').hidden = false;
+    document.getElementById('coach-draft').innerHTML = a.ready ? '' : flag;
+    document.getElementById('coach-name').textContent = a.name || '';
+    document.getElementById('coach-role').textContent = [a.role, a.location].filter(Boolean).join(' · ');
+    document.getElementById('coach-paragraphs').innerHTML = (a.paragraphs || []).map(p => `<p>${esc(p)}</p>`).join('');
+    document.getElementById('coach-creds').innerHTML = (a.credentials || []).map(c => `<li>${esc(c)}</li>`).join('');
+    document.getElementById('coach-photo').innerHTML = a.photo
+      ? `<img src="${esc(a.photo)}" alt="${esc(a.name)}" loading="lazy">`
+      : '[Your photo goes here: set about.photo in site-content.js]';
+  }
+
+  const t = SITE_CONTENT.testimonials;
+  if (t && (t.ready || draft) && (t.items || []).length) {
+    document.getElementById('results').hidden = false;
+    document.getElementById('results-draft').innerHTML = t.ready ? '' : flag;
+    document.getElementById('results-grid').innerHTML = t.items.map(i => `
+      <div class="result-card">
+        ${i.photo ? `<div class="result-photo"><img src="${esc(i.photo)}" alt="${esc(i.name)}" loading="lazy"></div>` : ''}
+        <div class="result-quote">${esc(i.quote)}</div>
+        <div><div class="result-name">${esc(i.name)}</div><div class="result-detail">${esc(i.detail)}</div></div>
+      </div>`).join('');
+  }
+})();
+
+// ── FREE SAMPLE: 3 real Week 1 workouts for an email ──
+(function () {
+  const form = document.getElementById('free-form');
+  if (!form) return;
+  const err = document.getElementById('free-error');
+  const btn = document.getElementById('free-btn');
+  const shownAt = Date.now();
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function showSample(data) {
+    document.getElementById('sample-title').textContent = 'Week 1 · ' + (data.program_name || 'The Phenom Regime');
+    document.getElementById('sample-focus').textContent = data.focus || '';
+    document.getElementById('sample-weeks').textContent = data.weeks || 8;
+    document.getElementById('sample-days').innerHTML = (data.days || []).map(d => `
+      <div class="sample-day">
+        <h4><small>${esc(d.day)}</small>${esc(d.title)}</h4>
+        ${d.warmup ? `<p style="font-size:0.88rem;color:var(--grey);font-style:italic;margin-bottom:12px">Warm-up: ${esc(d.warmup)}</p>` : ''}
+        <ul>${(d.exercises || []).map(e => `<li>${esc(e)}</li>`).join('')}</ul>
+      </div>`).join('');
+    const buy = document.getElementById('sample-buy');
+    const link = (typeof STRIPE_PAYMENT_LINKS !== 'undefined') && STRIPE_PAYMENT_LINKS[data.program_id];
+    if (link) {
+      buy.href = link;
+      buy.textContent = 'Get All ' + (data.weeks || 8) + ' Weeks' + (data.price_cents ? ' · $' + Math.round(data.price_cents / 100) : '');
+    }
+    const out = document.getElementById('sample-out');
+    out.classList.add('show');
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    err.textContent = '';
+    const email = document.getElementById('free-email').value.trim();
+    const name = document.getElementById('free-name').value.trim();
+    // simple bot checks: hidden field filled, or submitted instantly
+    if (document.getElementById('free-website').value || Date.now() - shownAt < 1500) { err.textContent = 'Something went wrong. Please try again.'; return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) { err.textContent = 'Please enter a valid email.'; return; }
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) { err.textContent = 'This isn’t available right now. Please try again later.'; return; }
+    btn.disabled = true; btn.textContent = 'Loading…';
+    const { data, error } = await supabaseClient.rpc('get_free_sample', { visitor_email: email, visitor_name: name });
+    btn.disabled = false; btn.textContent = 'Show Me The Workouts';
+    if (error || !data) { err.textContent = (error && error.message && error.message.length < 120) ? error.message : 'Couldn’t load the workouts. Please try again.'; return; }
+    showSample(data);
+  });
+
+  document.getElementById('sample-print').addEventListener('click', () => {
+    document.body.classList.add('printing-sample');
+    window.print();
+    setTimeout(() => document.body.classList.remove('printing-sample'), 500);
+  });
+})();
 </script>
 </body>
 </html>

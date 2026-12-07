@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Phenom">
 <title>Back Office — The Phenom Regime</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -335,6 +341,7 @@
         <button class="chip" data-filter="coaching" type="button">1:1 Coaching<span class="n" id="n-coaching"></span></button>
         <button class="chip" data-filter="ended" type="button">Ended<span class="n" id="n-ended"></span></button>
         <button class="chip" data-filter="pending" type="button">No account yet<span class="n" id="n-pending"></span></button>
+        <button class="chip" data-filter="leads" type="button">Free sample<span class="n" id="n-leads"></span></button>
       </div>
       <div class="client-list" id="cl-list"></div>
 
@@ -434,7 +441,7 @@
   const TABS = ['overview', 'clients', 'inbox', 'builder', 'videos', 'preview', 'tests'];
 
   const state = {
-    me: null, programs: [], clients: [], pending: [], overview: null,
+    me: null, programs: [], clients: [], pending: [], leads: [], overview: null,
     sqlMissing: false, filter: 'all', loadedAt: 0
   };
 
@@ -472,11 +479,13 @@
 
   // Programs + clients + pending sign-ups: used by every tab
   async function loadBase() {
-    const [progs, list, pend] = await Promise.all([
+    const [progs, list, pend, leads] = await Promise.all([
       supabaseClient.from('programs').select('*').order('weeks'),
       supabaseClient.rpc('admin_list_clients'),
-      supabaseClient.rpc('admin_list_pending')
+      supabaseClient.rpc('admin_list_pending'),
+      supabaseClient.rpc('admin_list_sample_leads')
     ]);
+    state.leads = leads.data || [];
     state.programs = progs.data || [];
     state.clients = groupClients(list.data || []).filter(c => c.user_id !== state.me.id);
     if (isMissingFn(pend.error)) state.sqlMissing = true;
@@ -506,6 +515,24 @@
       c.coaching = c.programs.some(p => p.id === COACHING_ID && p.status === 'active');
       return c;
     }).sort((a, b) => (b.first || '').localeCompare(a.first || ''));
+  }
+
+  // Exercises used in programs that don't have a demo video yet.
+  // Skips lines that aren't a single exercise ("Optional: …", "Choice cardio …").
+  async function missingDemoVideos() {
+    const [content, catalog] = await Promise.all([
+      supabaseClient.from('program_content').select('program_id, content'),
+      supabaseClient.from('exercise_catalog').select('name, video_url')
+    ]);
+    if (content.error || catalog.error) return null;
+    const hasVideo = new Set((catalog.data || []).filter(c => c.video_url).map(c => c.name.trim().toLowerCase()));
+    const used = new Map();
+    (content.data || []).forEach(row => (row.content || []).forEach(week => (week.days || []).forEach(day => (day.exercises || []).forEach(ex => {
+      const name = String(ex).split('—')[0].trim();
+      if (!name || /^(optional|choice)\b/i.test(name) || /^\d+ (min|round)/i.test(name) || name.length > 40) return;
+      used.set(name.toLowerCase(), name);
+    }))));
+    return [...used.entries()].filter(([k]) => !hasVideo.has(k)).map(([, n]) => n).sort();
   }
 
   // ═════ ROUTING ═════
@@ -565,10 +592,11 @@
 
   // ═════ OVERVIEW ═════
   async function loadOverview() {
-    const [ov, feed, custom] = await Promise.all([
+    const [ov, feed, custom, noVideo] = await Promise.all([
       supabaseClient.rpc('admin_overview'),
       supabaseClient.rpc('admin_recent_activity'),
-      supabaseClient.from('program_content').select('user_id').eq('program_id', COACHING_ID).not('user_id', 'is', null)
+      supabaseClient.from('program_content').select('user_id').eq('program_id', COACHING_ID).not('user_id', 'is', null),
+      missingDemoVideos()
     ]);
     if (isMissingFn(ov.error)) { state.sqlMissing = true; $('sql-note').hidden = false; }
     state.overview = ov.data || null;
@@ -584,8 +612,11 @@
       if (needPlan.length) needs.push(['', `${needPlan.length} coaching client${needPlan.length === 1 ? ' doesn’t' : 's don’t'} have a custom plan yet`, `#builder?program=${COACHING_ID}&client=${needPlan[0].user_id}`, 'Build']);
       (o.programs || []).filter(p => p.active > 0 && !p.has_content && p.id !== COACHING_ID)
         .forEach(p => needs.push(['', `${p.name} has active clients but no workouts`, `#builder?program=${encodeURIComponent(p.id)}`, 'Build']));
+      const freshLeads = state.leads.filter(l => !l.bought && (Date.now() - new Date(l.requested_at)) < 7 * 86400000);
+      if (freshLeads.length) needs.push(['info', `${freshLeads.length} free sample lead${freshLeads.length === 1 ? '' : 's'} this week haven’t bought yet`, '#clients?filter=leads', 'Follow up']);
       if (o.awaiting_signup > 0) needs.push(['info', `${o.awaiting_signup} paid or invited but haven’t created an account`, '#clients?filter=pending', 'See who']);
       if (o.quiet_clients > 0) needs.push(['info', `${o.quiet_clients} active client${o.quiet_clients === 1 ? ' hasn’t' : 's haven’t'} checked in for 5+ days`, '#clients?filter=quiet', 'See who']);
+      if (noVideo && noVideo.length) needs.push(['info', `${noVideo.length} exercise${noVideo.length === 1 ? '' : 's'} in your programs ${noVideo.length === 1 ? 'has' : 'have'} no demo video`, '#videos', 'Add videos']);
       if (o.coaching_canceling > 0) needs.push(['info', `${o.coaching_canceling} coaching subscription${o.coaching_canceling === 1 ? ' is' : 's are'} set to cancel`, '#clients?filter=coaching', 'See who']);
     }
     $('ov-needs').innerHTML = !o
@@ -611,10 +642,11 @@
       <td class="num">${esc(p.sold)}</td><td class="num">${esc(p.active)}</td></tr>`).join('');
 
     // Feed
-    const labels = { purchase: 'New client', paid_no_account: 'Paid', invited: 'Invited', checkin: 'Check-in', message: 'Message', inquiry: 'Application' };
+    const labels = { purchase: 'New client', paid_no_account: 'Paid', invited: 'Invited', checkin: 'Check-in', message: 'Message', inquiry: 'Application', free_sample: 'Free sample' };
     const rows = feed.data || [];
     $('ov-feed').innerHTML = rows.length ? rows.map(r => {
       const href = r.kind === 'message' ? `#inbox?client=${r.user_id}` : r.kind === 'inquiry' ? '#inbox?tab=inquiries'
+        : r.kind === 'free_sample' ? '#clients?filter=leads'
         : r.user_id ? `#clients?open=${r.user_id}` : '#clients?filter=pending';
       return `<a class="feed-row" href="${href}" style="text-decoration:none"><span class="feed-kind">${labels[r.kind] || esc(r.kind)}</span>
         <span class="feed-main"><b>${esc(r.who)}</b> · ${esc(r.detail || '')}</span><span class="feed-when">${ago(r.happened_at)}</span></a>`;
@@ -652,11 +684,13 @@
       quiet: state.clients.filter(c => c.quiet).length,
       coaching: state.clients.filter(c => c.coaching).length,
       ended: state.clients.filter(c => !c.active).length,
-      pending: state.pending.length
+      pending: state.pending.length,
+      leads: state.leads.length
     };
     Object.entries(counts).forEach(([k, n]) => { $('n-' + k).textContent = n; });
 
     if (state.filter === 'pending') return renderPending(q);
+    if (state.filter === 'leads') return renderLeads(q);
 
     const list = state.clients.filter(c => {
       if (state.filter === 'active' && !c.active) return false;
@@ -692,6 +726,28 @@
         <div><button type="button" class="small-btn red" data-remove-email="${esc(p.email)}" data-remove-program="${esc(p.program_id)}" data-paid="${p.paid ? 1 : 0}">Remove</button></div>
       </div>`).join('')
       : '<div class="client-row" style="cursor:default"><span class="sub">Everyone who paid has created their account.</span></div>';
+  }
+
+  // Free sample leads: everyone who grabbed the 3 free workouts on the homepage
+  function renderLeads(q) {
+    if (state.sqlMissing) { $('cl-list').innerHTML = '<div class="client-row" style="cursor:default"><span class="sub">Run the back office SQL to collect free sample leads.</span></div>'; return; }
+    const list = state.leads.filter(l => !q || l.email.includes(q) || (l.full_name || '').toLowerCase().includes(q));
+    const open = list.filter(l => !l.bought);
+    const head = list.length ? `<div class="client-row" style="cursor:default;background:var(--card)">
+        <span class="sub">${open.length} haven’t bought yet · ${list.length - open.length} became clients</span>
+        <span></span><span class="cr-email-col"></span>
+        <button type="button" class="small-btn" id="copy-leads" ${open.length ? '' : 'disabled'}>Copy ${open.length} email${open.length === 1 ? '' : 's'}</button>
+      </div>` : '';
+    $('cl-list').innerHTML = head + (list.length ? list.map(l => `<div class="client-row" style="cursor:default">
+        <div class="cr-who"><div class="cr-name">${esc(l.full_name || l.email)}</div>${l.full_name ? `<div class="cr-email">${esc(l.email)}</div>` : ''}</div>
+        <div class="cr-progs">${l.bought ? `<span class="pill active">Bought · ${esc(shortName(l.bought_program))}</span>` : '<span class="pill free">Hasn’t bought</span>'}</div>
+        <div class="cr-email-col cr-email">${l.request_count > 1 ? 'Came back ' + (l.request_count - 1) + '×' : ''}</div>
+        <div class="cr-last">${ago(l.requested_at)}</div>
+      </div>`).join('') : '<div class="client-row" style="cursor:default"><span class="sub">No free sample sign-ups yet. They’ll appear here when someone uses “Try 3 Free Workouts” on the homepage.</span></div>');
+    const copy = $('copy-leads');
+    if (copy) copy.addEventListener('click', () => {
+      navigator.clipboard.writeText(open.map(l => l.email).join(', ')).then(() => { copy.textContent = 'Copied'; });
+    });
   }
 
   $('cl-list').addEventListener('click', async e => {
@@ -935,6 +991,11 @@
       const { error } = await supabaseClient.from('inquiries').select('id, flagged', { head: true, count: 'exact' });
       if (error && /flagged/.test(error.message)) return fail('spam filter column missing: run _backend/fix-inquiry-spam.sql');
       return error ? fail(error.message) : pass('applications readable');
+    }],
+    ['Builder', 'Every exercise has a demo video', async () => {
+      const missing = await missingDemoVideos();
+      if (missing === null) return fail('couldn’t read programs or the exercise library');
+      return missing.length ? warn(`${missing.length} without a video: ` + missing.join(', ')) : pass('every exercise in your programs has a demo');
     }],
     ['Builder', 'Exercise library', async () => {
       const { count, error } = await supabaseClient.from('exercise_catalog').select('id', { head: true, count: 'exact' });
