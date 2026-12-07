@@ -840,7 +840,7 @@ insert into programs (id, name, weeks, price_cents, description) values
   'phenom-regime-8wk',
   'The Phenom Regime (8-Week)',
   8,
-  14900,
+  12700,
   'The complete 8-week transformation: advanced programming, deep conditioning blocks, and long-range progression tracking.'
 ),
 (

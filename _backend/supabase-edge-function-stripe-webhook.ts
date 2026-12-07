@@ -70,13 +70,22 @@ const supabaseAdmin = createClient(
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')! // service role bypasses RLS — never expose this key in the browser
 );
 
-// Map each Stripe Price ID to the matching program_id in your Supabase "programs" table.
-// Find Price IDs in Stripe Dashboard → Product catalog → click a product → copy the Price ID (starts with "price_").
+// Which program a payment unlocks. Matched by Stripe PRODUCT first, so a
+// price change (new Price on the same product) keeps working with no edit
+// here. The Price IDs below are a fallback and a record of past prices.
+// Find IDs in Stripe Dashboard → Product catalog → click a product.
+const PRODUCT_TO_PROGRAM: Record<string, string> = {
+  'prod_V6jZFkXFZy6vYR': 'kickstart-4wk',        // 4-Week Kickstart
+  'prod_V6jcivLtyNl0Br': 'built-for-more-6wk',   // Built For More (6-Week)
+  'prod_V6jf2cWEzoubDm': 'phenom-regime-8wk',    // The Phenom Regime (8-Week)
+  'prod_V6pMWjslKajGDP': 'coaching-1on1',        // Custom Coaching (1:1) — monthly
+};
 const PRICE_TO_PROGRAM: Record<string, string> = {
-  'price_XXXXXXXXXXXXXX_KICKSTART': 'kickstart-4wk',
-  'price_XXXXXXXXXXXXXX_BUILTFORMORE': 'built-for-more-6wk',
-  'price_XXXXXXXXXXXXXX_PHENOM': 'phenom-regime-8wk',
-  'price_XXXXXXXXXXXXXX_COACHING': 'coaching-1on1', // this one should be your RECURRING (monthly) price
+  'price_1U6W6GLtpKp44PVSg54RkrhR': 'kickstart-4wk',        // $49
+  'price_1U6W9GLtpKp44PVSkhZ23g1Y': 'built-for-more-6wk',   // $79
+  'price_1Uk1abLtpKp44PVSSutWmVln': 'phenom-regime-8wk',    // $127 (current, Dec 2026)
+  'price_1U6WBsLtpKp44PVSVOPYTOwa': 'phenom-regime-8wk',    // $149 (old price)
+  'price_1U6bhsLtpKp44PVSPjndehDQ': 'coaching-1on1',        // $249/month
 };
 
 const PROGRAM_NAMES: Record<string, string> = {
@@ -141,11 +150,13 @@ Deno.serve(async (req) => {
     const session = event.data.object as Stripe.Checkout.Session;
 
     const lineItems = await stripe.checkout.sessions.listLineItems(session.id, { limit: 1 });
-    const priceId = lineItems.data[0]?.price?.id;
-    const programId = priceId ? PRICE_TO_PROGRAM[priceId] : null;
+    const price = lineItems.data[0]?.price;
+    const priceId = price?.id;
+    const productId = typeof price?.product === 'string' ? price.product : price?.product?.id;
+    const programId = (productId && PRODUCT_TO_PROGRAM[productId]) || (priceId && PRICE_TO_PROGRAM[priceId]) || null;
 
     if (!programId) {
-      console.error('Unrecognized price ID:', priceId, '— add it to PRICE_TO_PROGRAM.');
+      console.error('Unrecognized product/price:', productId, priceId, '— add it to PRODUCT_TO_PROGRAM.');
       return new Response('Unrecognized program', { status: 400 });
     }
 

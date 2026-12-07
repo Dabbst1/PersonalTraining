@@ -459,3 +459,9 @@ $$;
 
 revoke execute on function public.admin_list_sample_leads() from public, anon;
 grant execute on function public.admin_list_sample_leads() to authenticated;
+
+
+-- ── PRICE CHANGE (Dec 2026): 8-Week Phenom Regime is now $127 ──
+-- Keeps the back office numbers and the free sample's buy button in step
+-- with the new Stripe price (price_1Uk1abLtpKp44PVSSutWmVln).
+update programs set price_cents = 12700 where id = 'phenom-regime-8wk';
