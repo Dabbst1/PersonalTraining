@@ -90,9 +90,11 @@
 
   /* HERO */
   .hero {
-    position: relative; height: 100vh; min-height: 700px;
+    position: relative; min-height: max(100vh, 640px);
     display: flex; align-items: flex-end;
     overflow: hidden;
+    /* keep the hero text clear of the fixed top menu, on any screen height */
+    padding-top: 130px; box-sizing: border-box;
   }
   .hero-bg {
     position: absolute; inset: 0;
@@ -136,7 +138,8 @@
   }
   .hero-title {
     font-family: 'Bebas Neue', sans-serif;
-    font-size: clamp(5rem, 12vw, 10rem);
+    /* sized by width AND height, so short laptop screens don't push the text under the menu */
+    font-size: clamp(4rem, min(12vw, 21vh), 10rem);
     line-height: 0.9;
     letter-spacing: 0.02em;
     color: var(--white);
