@@ -134,6 +134,31 @@
   .day-tabs button.active { border-color: var(--red); color: var(--white); background: rgba(200,16,46,0.1); }
   .day-tabs button:hover:not(.active) { border-color: var(--grey); }
 
+  /* one-tap "Mark as completed" on each day card */
+  .done-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border);
+  }
+  .done-btn {
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.05rem; letter-spacing: 0.12em;
+    background: var(--red); color: var(--white); border: none; padding: 12px 22px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px; -webkit-tap-highlight-color: transparent;
+  }
+  .done-btn:hover { background: #e01535; }
+  .done-btn:disabled { opacity: 0.5; cursor: wait; }
+  .done-state { display: inline-flex; align-items: center; gap: 10px; color: #6bcf7f; font-family: 'Barlow Condensed', sans-serif; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+  .done-state .tick { width: 26px; height: 26px; border-radius: 50%; background: #6bcf7f; color: #0a0a0a; display: inline-flex; align-items: center; justify-content: center; font-size: 0.95rem; }
+  .done-links { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .done-links a, .done-links button {
+    background: none; border: none; padding: 0; cursor: pointer; color: var(--light-grey);
+    font-family: 'Barlow Condensed', sans-serif; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none;
+  }
+  .done-links a:hover, .done-links button:hover { color: var(--white); text-decoration: underline; }
+  .done-date { color: var(--grey); font-size: 0.82rem; }
+  .done-later { color: var(--grey); font-family: 'Barlow Condensed', sans-serif; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  .done-msg { color: #ff6b6b; font-size: 0.85rem; width: 100%; }
+  .day-card.is-done { border-color: rgba(107,207,127,0.35); }
+
   .renewal-banner {
     background: linear-gradient(135deg, rgba(200,16,46,0.15), rgba(200,16,46,0.03));
     border: 1px solid var(--red);
@@ -397,12 +422,133 @@
     // long it's been since they purchased — not always Week 1.
     currentWeekIndex = 0;
     if (currentPurchase.created_at && currentProgram.content.length) {
-      const daysSince = Math.floor((new Date() - new Date(currentPurchase.created_at)) / 86400000);
+      const daysSince = calendarDaysSince(currentPurchase.created_at, ymd(new Date()));
       currentWeekIndex = Math.min(Math.max(Math.floor(daysSince / 7), 0), currentProgram.content.length - 1);
     }
 
+    await loadCompletions();
     renderProgram();
     renderRenewalBanner();
+  }
+
+  // ── ONE-TAP COMPLETION ──
+  // Each day card can be marked done right here. It saves the same kind of
+  // check-in the Check In page does (one row in workout_logs for that date,
+  // with that day's exercises), so the calendar, streak and coach view all
+  // pick it up. Weights and notes can still be added on Check In.
+  let completedLogs = {};   // 'YYYY-MM-DD' → { exercises, notes }
+
+  async function loadCompletions() {
+    const { data } = await supabaseClient
+      .from('workout_logs')
+      .select('log_date, exercises, notes')
+      .eq('user_id', currentUser.id);
+    completedLogs = {};
+    (data || []).forEach(r => { completedLogs[r.log_date] = { exercises: r.exercises || [], notes: r.notes || '' }; });
+  }
+
+  // Whole calendar days from the purchase date to dateStr, in the client's
+  // own time zone. Week 1 = days 0–6, Week 2 = days 7–13, and so on. The
+  // Check In page uses the same rule, so both always agree on the week.
+  function calendarDaysSince(purchasedAt, dateStr) {
+    const p = new Date(purchasedAt);
+    const a = new Date(p.getFullYear(), p.getMonth(), p.getDate());
+    const [y, m, d] = dateStr.split('-').map(Number);
+    return Math.round((new Date(y, m - 1, d) - a) / 86400000);
+  }
+
+  function ymd(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  // Which calendar date a program day falls on. Uses the same week math as
+  // the Check In page (weeks counted from the purchase date), so a day
+  // marked done here shows up on that exact day of the calendar.
+  function dateForProgramDay(weekIndex, dayName) {
+    const total = (currentProgram.content || []).length;
+    const purchasedAt = currentPurchase && currentPurchase.created_at ? new Date(currentPurchase.created_at) : new Date();
+    const start = new Date(purchasedAt.getFullYear(), purchasedAt.getMonth(), purchasedAt.getDate());
+    for (let i = 0; i < total * 7 + 7; i++) {
+      const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      const str = ymd(d);
+      const daysSince = calendarDaysSince(purchasedAt, str);
+      const idx = Math.min(Math.max(Math.floor(daysSince / 7), 0), total - 1);
+      if (idx === weekIndex && d.toLocaleDateString('en-US', { weekday: 'long' }) === dayName) return str;
+    }
+    return null;
+  }
+
+  function exercisesForLog(day) {
+    return (day.exercises || []).map(ex => {
+      const name = ex.split('—')[0].trim();
+      const match = ex.match(/(\d+)\s*x\s*([\d-]+)/i);
+      return { name, sets: match ? match[1] : '', reps: match ? match[2] : '', weight: '' };
+    }).filter(e => e.name);
+  }
+
+  function buildDoneBar(day, weekIndex) {
+    const bar = document.createElement('div');
+    bar.className = 'done-bar';
+    const dateStr = dateForProgramDay(weekIndex, day.day);
+    if (!dateStr) return bar;
+
+    const todayStr = ymd(new Date());
+    const niceDate = new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    const log = completedLogs[dateStr];
+
+    if (log) {
+      bar.innerHTML = `
+        <span class="done-state"><span class="tick">✓</span>Completed</span>
+        <div class="done-links">
+          <span class="done-date">${dateStr === todayStr ? 'Today' : niceDate}</span>
+          <a href="checkin.html?date=${dateStr}">Add weights &amp; notes</a>
+          <button type="button" class="undo-btn">Undo</button>
+        </div>`;
+      bar.querySelector('.undo-btn').addEventListener('click', async () => {
+        const hasDetails = (log.notes && log.notes.trim()) || (log.exercises || []).some(e => e.weight);
+        if (hasDetails && !confirm('This check-in has weights or notes. Remove it anyway?')) return;
+        const { error } = await supabaseClient.from('workout_logs').delete().eq('user_id', currentUser.id).eq('log_date', dateStr);
+        if (error) return showDoneError(bar, 'Could not undo. Please try again.');
+        delete completedLogs[dateStr];
+        renderWeek();
+      });
+    } else if (dateStr > todayStr) {
+      bar.innerHTML = `<span class="done-later">Coming up · ${niceDate}</span>`;
+    } else {
+      bar.innerHTML = `
+        <button type="button" class="done-btn">✓ Mark as completed</button>
+        <span class="done-date">${dateStr === todayStr ? 'Logs as today' : 'Logs for ' + niceDate}</span>`;
+      const btn = bar.querySelector('.done-btn');
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        btn.textContent = 'Saving…';
+        const exercises = exercisesForLog(day);
+        const { error } = await supabaseClient
+          .from('workout_logs')
+          .upsert({
+            user_id: currentUser.id,
+            program_id: currentProgram.id,
+            log_date: dateStr,
+            exercises,
+            notes: '',
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'user_id,log_date' });
+        if (error) {
+          btn.disabled = false;
+          btn.textContent = '✓ Mark as completed';
+          return showDoneError(bar, error.message && /preview/i.test(error.message) ? error.message : 'Could not save. Please try again.');
+        }
+        completedLogs[dateStr] = { exercises, notes: '' };
+        renderWeek();
+      });
+    }
+    return bar;
+  }
+
+  function showDoneError(bar, text) {
+    let m = bar.querySelector('.done-msg');
+    if (!m) { m = document.createElement('div'); m.className = 'done-msg'; bar.appendChild(m); }
+    m.textContent = text;
   }
 
   function renderRenewalBanner() {
@@ -559,6 +705,11 @@
         finisherEl.style.cssText = 'font-size: 0.95rem; color: var(--light-grey); line-height: 1.5; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);';
         finisherEl.innerHTML = '<strong style="color: var(--red);">Finisher:</strong> ' + day.finisher;
         card.appendChild(finisherEl);
+      }
+
+      if ((day.exercises || []).length) {
+        card.appendChild(buildDoneBar(day, currentWeekIndex));
+        if (card.querySelector('.done-state')) card.classList.add('is-done');
       }
 
       block.appendChild(card);
