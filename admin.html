@@ -2,102 +2,244 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Admin — The Phenom Regime</title>
+<title>Back Office — The Phenom Regime</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css">
 <style>
-  main { max-width: 1100px; }
-  .modal-overlay {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.75);
-    display: none; align-items: center; justify-content: center; z-index: 200;
-    padding: 20px;
+  :root { --top: 130px; --green: #6bcf7f; --amber: #f2c14e; --bad: #ff6b6b; }
+  main { max-width: 1100px; padding-top: calc(var(--top) + 28px); }
+
+  /* header: keep Client View + Log Out visible on phones too */
+  @media (max-width: 700px) {
+    nav { padding: 14px 16px; }
+    nav .nav-links a { display: inline !important; font-size: 0.68rem; letter-spacing: 0.1em; white-space: nowrap; }
+    nav .nav-links { gap: 14px; }
+    .nav-logo { font-size: 1.05rem; letter-spacing: 0.08em; white-space: nowrap; }
   }
-  .modal-overlay.open { display: flex; }
-  .modal {
-    background: var(--dark); border: 1px solid var(--border);
-    max-width: 420px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 32px;
+
+  /* ── section tabs ── */
+  .bo-tabs {
+    position: fixed; left: 0; right: 0; z-index: 99;
+    background: var(--black); border-bottom: 1px solid var(--border);
+    display: flex; gap: 2px; padding: 0 40px;
+    overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
   }
-  .modal-title {
-    font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; letter-spacing: 0.03em; color: var(--white);
-    margin-bottom: 20px;
+  .bo-tabs::-webkit-scrollbar { display: none; }
+  .bo-tabs a {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 0.82rem; font-weight: 600;
+    letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap;
+    color: var(--light-grey); text-decoration: none;
+    padding: 15px 14px 12px; border-bottom: 3px solid transparent;
+    display: inline-flex; align-items: center; gap: 7px;
   }
-  .modal-actions { display: flex; gap: 12px; margin-top: 24px; }
-  .stats-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
-  .stats-row:last-child { border-bottom: none; }
-  .stats-row-label { color: var(--grey); }
-  .stats-row-value { color: var(--white); }
-  .stats-empty { color: var(--grey); font-size: 0.9rem; padding: 12px 0; }
-  .view-stats-link {
+  .bo-tabs a:hover { color: var(--white); }
+  .bo-tabs a.on { color: var(--white); border-bottom-color: var(--red); }
+  .badge {
+    background: var(--red); color: #fff; border-radius: 999px; font-size: 0.68rem; letter-spacing: 0;
+    min-width: 18px; height: 18px; padding: 0 5px; display: none; align-items: center; justify-content: center;
+  }
+  .badge.show { display: inline-flex; }
+  @media (max-width: 700px) {
+    .bo-tabs { padding: 0 8px; }
+    .bo-tabs a { padding: 13px 10px 10px; font-size: 0.74rem; letter-spacing: 0.08em; }
+  }
+
+  .pane[hidden] { display: none; }
+  .pane-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+  .pane-head .section-title { margin-bottom: 0; }
+  .sub { color: var(--grey); font-size: 0.9rem; line-height: 1.5; }
+  .h3 {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 0.78rem; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase; color: var(--grey); margin: 40px 0 14px;
+  }
+  .small-btn {
     background: none; border: 1px solid var(--border); color: var(--light-grey);
-    font-family: 'Barlow Condensed', sans-serif; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase;
-    padding: 6px 12px; cursor: pointer;
+    font-family: 'Barlow Condensed', sans-serif; font-size: 0.75rem; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase; padding: 7px 12px; cursor: pointer;
+    text-decoration: none; display: inline-block; white-space: nowrap;
   }
-  .view-stats-link:hover { border-color: var(--grey); color: var(--white); }
-  table { width: 100%; border-collapse: collapse; margin-top: 24px; }
-  th {
-    text-align: left;
-    font-family: 'Barlow Condensed', sans-serif;
-    font-size: 0.7rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--grey);
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--border);
+  .small-btn:hover { border-color: var(--grey); color: var(--white); }
+  .small-btn.red { border-color: var(--red-dim); color: #ff8a9a; }
+  .small-btn.red:hover { background: var(--red-dim); color: var(--white); }
+  .small-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .note {
+    border: 1px solid #5a4a1a; background: rgba(242,193,78,0.07); color: #e9d9a8;
+    padding: 14px 16px; font-size: 0.88rem; line-height: 1.5; margin-bottom: 20px;
   }
-  td {
-    padding: 12px;
-    border-bottom: 1px solid var(--border);
-    font-size: 0.88rem;
-    color: var(--light-grey);
-  }
-  tr:hover td { background: var(--card); }
-  .status-pill {
-    display: inline-block;
-    padding: 3px 10px;
-    font-size: 0.72rem;
-    font-family: 'Barlow Condensed', sans-serif;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .status-active { background: rgba(107,207,127,0.15); color: #6bcf7f; }
-  .status-refunded { background: rgba(255,107,107,0.15); color: #ff6b6b; }
-  .stale-checkin { color: #ff6b6b; }
+  .note code { color: var(--white); }
 
-  .settings-card {
-    display: flex; justify-content: space-between; align-items: center; gap: 24px;
-    background: var(--card); border: 1px solid var(--border);
-    padding: 24px; margin-top: 32px;
+  /* ── overview ── */
+  .needs { display: flex; flex-direction: column; border: 1px solid var(--border); }
+  .need {
+    display: flex; align-items: center; gap: 14px; padding: 14px 18px;
+    border-bottom: 1px solid var(--border); color: var(--light-grey); text-decoration: none; font-size: 0.95rem;
   }
-  .settings-title {
-    font-family: 'Barlow Condensed', sans-serif; font-size: 1rem; font-weight: 700;
-    letter-spacing: 0.04em; color: var(--white); margin-bottom: 6px;
+  .need:last-child { border-bottom: none; }
+  a.need:hover { background: var(--card); color: var(--white); }
+  .need .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); flex-shrink: 0; }
+  .need .dot.info { background: var(--amber); }
+  .need .dot.ok { background: var(--green); }
+  .need .go { margin-left: auto; color: var(--grey); font-size: 0.8rem; font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .tile { background: var(--card); border: 1px solid var(--border); padding: 20px; }
+  .tile-label { font-family: 'Barlow Condensed', sans-serif; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--grey); }
+  .tile-value { font-family: 'Bebas Neue', sans-serif; font-size: 2.3rem; letter-spacing: 0.02em; color: var(--white); line-height: 1.1; margin-top: 6px; }
+  .tile-sub { font-size: 0.8rem; color: var(--grey); margin-top: 4px; }
+  @media (max-width: 800px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 700px) {
+    .tile { padding: 14px; }
+    .tile-value { font-size: 1.7rem; }
+    .tile-label { font-size: 0.66rem; letter-spacing: 0.1em; }
   }
-  .settings-desc { font-size: 0.85rem; color: var(--grey); line-height: 1.5; max-width: 520px; }
-  .settings-desc a { color: var(--light-grey); text-decoration: underline; }
 
+  table.plain { width: 100%; border-collapse: collapse; }
+  table.plain th {
+    text-align: left; font-family: 'Barlow Condensed', sans-serif; font-size: 0.7rem; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--grey); padding: 10px 12px; border-bottom: 1px solid var(--border); font-weight: 600;
+  }
+  table.plain td { padding: 12px; border-bottom: 1px solid var(--border); font-size: 0.9rem; color: var(--light-grey); }
+  table.plain td.num, table.plain th.num { text-align: right; }
+  .feed { border: 1px solid var(--border); }
+  .feed-row { display: flex; gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 0.9rem; align-items: baseline; }
+  .feed-row:last-child { border-bottom: none; }
+  .feed-kind { font-family: 'Barlow Condensed', sans-serif; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--red); width: 92px; flex-shrink: 0; }
+  .feed-main { color: var(--light-grey); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .feed-main b { color: var(--white); font-weight: 500; }
+  .feed-when { color: var(--grey); font-size: 0.8rem; white-space: nowrap; }
+  .two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+  @media (max-width: 800px) { .two-col { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 700px) { table.plain td, table.plain th { padding: 10px 6px; font-size: 0.84rem; } }
+
+  .settings-card { display: flex; justify-content: space-between; align-items: center; gap: 24px; background: var(--card); border: 1px solid var(--border); padding: 20px 24px; }
+  .settings-title { font-family: 'Barlow Condensed', sans-serif; font-size: 1rem; font-weight: 700; letter-spacing: 0.04em; color: var(--white); margin-bottom: 6px; }
+  .settings-desc { font-size: 0.85rem; color: var(--grey); line-height: 1.5; max-width: 560px; }
+  .settings-desc a { color: var(--light-grey); }
   .toggle-switch { position: relative; display: inline-block; width: 48px; height: 26px; flex-shrink: 0; }
   .toggle-switch input { opacity: 0; width: 0; height: 0; }
-  .toggle-slider {
-    position: absolute; cursor: pointer; inset: 0;
-    background: var(--border); transition: 0.2s;
-  }
-  .toggle-slider::before {
-    content: ''; position: absolute; height: 20px; width: 20px; left: 3px; bottom: 3px;
-    background: var(--light-grey); transition: 0.2s;
-  }
+  .toggle-slider { position: absolute; cursor: pointer; inset: 0; background: var(--border); transition: 0.2s; }
+  .toggle-slider::before { content: ''; position: absolute; height: 20px; width: 20px; left: 3px; bottom: 3px; background: var(--light-grey); transition: 0.2s; }
   .toggle-switch input:checked + .toggle-slider { background: var(--red); }
   .toggle-switch input:checked + .toggle-slider::before { transform: translateX(22px); background: var(--white); }
 
-  .filter-bar { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
-  .filter-bar input {
+  /* ── clients ── */
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  .toolbar input[type=search] {
     background: var(--black); border: 1px solid var(--border); color: var(--white);
-    padding: 10px 14px; font-family: 'Barlow', sans-serif; font-size: 0.9rem; flex: 1; min-width: 220px;
+    padding: 11px 14px; font-family: 'Barlow', sans-serif; font-size: 0.92rem; flex: 1; min-width: 200px; outline: none;
   }
+  .toolbar input[type=search]:focus { border-color: var(--red); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+  .chip {
+    background: none; border: 1px solid var(--border); color: var(--grey); cursor: pointer;
+    font-family: 'Barlow Condensed', sans-serif; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 7px 12px;
+  }
+  .chip.on { border-color: var(--red); color: var(--white); background: rgba(200,16,46,0.12); }
+  .chip .n { color: var(--grey); margin-left: 4px; }
+  .client-list { border: 1px solid var(--border); }
+  .client-row {
+    display: grid; grid-template-columns: 1.6fr 1.6fr 1fr auto; gap: 14px; align-items: center;
+    padding: 14px 16px; border-bottom: 1px solid var(--border); cursor: pointer; width: 100%;
+    background: none; border-left: none; border-right: none; border-top: none; text-align: left; color: inherit; font: inherit;
+  }
+  .client-row:last-child { border-bottom: none; }
+  .client-row:hover { background: var(--card); }
+  .cr-name { color: var(--white); font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cr-email { color: var(--grey); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cr-progs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cr-last { font-size: 0.82rem; color: var(--light-grey); white-space: nowrap; text-align: right; }
+  .cr-last.stale { color: var(--bad); }
+  .pill {
+    display: inline-block; padding: 3px 8px; font-size: 0.68rem; font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
+    background: rgba(255,255,255,0.06); color: var(--light-grey);
+  }
+  .pill.active { background: rgba(107,207,127,0.14); color: var(--green); }
+  .pill.ended { background: rgba(255,107,107,0.12); color: var(--bad); }
+  .pill.free { background: rgba(242,193,78,0.12); color: var(--amber); }
+  @media (max-width: 700px) {
+    .client-row { grid-template-columns: 1fr auto; gap: 6px 12px; }
+    .cr-who { grid-column: 1; }
+    .cr-last { grid-column: 2; grid-row: 1; }
+    .cr-progs { grid-column: 1 / -1; }
+    .cr-email-col { display: none; }
+  }
+  .give-card { background: var(--card); border: 1px solid var(--border); padding: 20px; margin-top: 28px; }
+  .give-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .give-row input, .give-row select, .preview-controls select {
+    background: var(--black); border: 1px solid var(--border); color: var(--white);
+    padding: 11px 14px; font-family: 'Barlow', sans-serif; font-size: 0.92rem; outline: none; -webkit-appearance: none; border-radius: 0;
+  }
+  .give-row input { flex: 1; min-width: 200px; }
+  .give-row .btn-primary { padding: 11px 22px; font-size: 0.95rem; }
+  .result { font-size: 0.88rem; margin-top: 10px; min-height: 1.2em; line-height: 1.5; }
+  .result.ok { color: var(--green); } .result.bad { color: var(--bad); }
+
+  /* client detail drawer */
+  .drawer-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 300; display: none; }
+  .drawer-bg.open { display: block; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); z-index: 301;
+    background: var(--dark); border-left: 1px solid var(--border); overflow-y: auto;
+    transform: translateX(100%); transition: transform 0.22s ease; padding: 28px 28px 60px;
+  }
+  .drawer.open { transform: none; }
+  .drawer-close { position: absolute; top: 16px; right: 16px; }
+  .d-name { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: 0.02em; color: var(--white); padding-right: 70px; line-height: 1.05; }
+  .d-email { color: var(--grey); font-size: 0.9rem; margin-top: 4px; word-break: break-all; }
+  .d-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 6px; }
+  .d-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 18px; }
+  .d-stat { background: var(--card); border: 1px solid var(--border); padding: 12px; }
+  .d-stat .tile-value { font-size: 1.6rem; }
+  .d-prog { border: 1px solid var(--border); padding: 14px 16px; margin-bottom: 8px; }
+  .d-prog-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .d-prog-name { color: var(--white); font-size: 0.95rem; }
+  .d-prog-meta { color: var(--grey); font-size: 0.82rem; margin-top: 6px; line-height: 1.5; }
+  .d-prog-meta a { color: var(--light-grey); }
+  .kv { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+  .kv span:first-child { color: var(--grey); }
+  .kv span:last-child { color: var(--white); text-align: right; }
+  .ci { padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; color: var(--light-grey); }
+  .ci b { color: var(--white); font-weight: 500; }
+  .ci .ci-notes { color: var(--grey); font-size: 0.82rem; margin-top: 3px; }
+
+  /* ── framed tabs (Inbox, Builder, Videos) ── */
+  .frame-wrap { position: fixed; left: 0; right: 0; bottom: 0; top: var(--top); z-index: 5; background: var(--black); }
+  .frame-wrap[hidden] { display: none; }
+  .frame-wrap iframe { width: 100%; height: 100%; border: 0; display: block; background: var(--black); }
+  body.framed main, body.framed footer { display: none; }
+
+  /* ── preview ── */
+  .preview-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+  .preview-controls select { min-width: 240px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); }
+  .seg button {
+    background: var(--black); border: none; color: var(--grey); padding: 10px 14px; cursor: pointer;
+    font-family: 'Barlow Condensed', sans-serif; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .seg button.on { background: var(--red); color: var(--white); }
+  .phone {
+    width: 390px; max-width: 100%; height: 760px; margin: 0 auto;
+    border: 10px solid #1d1d1d; border-radius: 38px; overflow: hidden; background: var(--black);
+    box-shadow: 0 0 0 1px var(--border);
+  }
+  .phone iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .phone-empty { height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; padding: 30px; color: var(--grey); font-size: 0.9rem; line-height: 1.5; }
+  @media (max-width: 700px) { .phone { border: 1px solid var(--border); border-radius: 0; height: 70vh; } }
+
+  /* ── tests ── */
+  .test-row { display: grid; grid-template-columns: 26px 1fr; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+  .test-mark { font-weight: 700; text-align: center; }
+  .test-mark.pass { color: var(--green); } .test-mark.warn { color: var(--amber); } .test-mark.fail { color: var(--bad); } .test-mark.run { color: var(--grey); }
+  .test-name { color: var(--white); }
+  .test-group { color: var(--grey); font-family: 'Barlow Condensed', sans-serif; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; margin-right: 8px; }
+  .test-detail { color: var(--grey); font-size: 0.84rem; margin-top: 2px; line-height: 1.45; }
+  .test-summary { font-size: 0.95rem; color: var(--light-grey); margin: 16px 0 8px; }
 </style>
 </head>
 <body>
@@ -105,68 +247,160 @@
 <nav>
   <a href="index.html" class="nav-logo">The Phenom Regime</a>
   <ul class="nav-links">
-    <li><a href="dashboard.html">My Program</a></li>
+    <li><a href="dashboard.html">Client View</a></li>
     <li><a href="#" id="logout-link">Log Out</a></li>
   </ul>
 </nav>
-<script src="admin-nav.js?v=2"></script>
+
+<div class="bo-tabs" id="bo-tabs" role="tablist" aria-label="Back office sections">
+  <a href="#overview" data-tab="overview">Overview</a>
+  <a href="#clients" data-tab="clients">Clients</a>
+  <a href="#inbox" data-tab="inbox">Inbox <span class="badge" id="inbox-badge"></span></a>
+  <a href="#builder" data-tab="builder">Builder</a>
+  <a href="#videos" data-tab="videos">Videos</a>
+  <a href="#preview" data-tab="preview">Preview</a>
+  <a href="#tests" data-tab="tests">Tests</a>
+</div>
 
 <main>
-  <div class="state-message" id="loading-state">
-    <p>Loading...</p>
-  </div>
-
-  <div class="state-message" id="denied-state" style="display:none;">
+  <div class="state-message" id="loading-state"><p>Loading...</p></div>
+  <div class="state-message" id="denied-state" hidden>
     <div class="section-label" style="justify-content:center;">Access Denied</div>
     <h2 class="section-title">Admins Only.</h2>
   </div>
 
-  <div id="admin-content" style="display:none;">
-    <div class="section-label">Admin</div>
-    <h1 class="section-title">Clients.</h1>
+  <div id="bo" hidden>
+    <div class="note" id="sql-note" hidden>
+      One step left to turn on the full back office: in Supabase, open <b>SQL Editor → New query</b>, paste in
+      <code>_backend/back-office.sql</code> from the repo, and press <b>Run</b>. Until then, the Overview numbers,
+      client details and access buttons stay off.
+    </div>
 
-    <div class="settings-card">
-      <div>
-        <h3 class="settings-title">Require Liability Waiver At Signup</h3>
-        <p class="settings-desc">When on, new clients must check the waiver acknowledgment (and read <a href="waiver.html" target="_blank">the waiver</a>) before their account can be created. Leave this off until the waiver has been reviewed by a lawyer.</p>
+    <!-- ═════ OVERVIEW ═════ -->
+    <section class="pane" id="pane-overview" hidden>
+      <div class="pane-head">
+        <div>
+          <div class="section-label">Back Office</div>
+          <h1 class="section-title">Overview.</h1>
+        </div>
+        <button class="small-btn" id="ov-refresh" type="button">Refresh</button>
       </div>
-      <label class="toggle-switch">
-        <input type="checkbox" id="waiver-toggle">
-        <span class="toggle-slider"></span>
-      </label>
-    </div>
 
-    <div class="filter-bar">
-      <input type="text" id="search-input" placeholder="Search by name, email, or program...">
-    </div>
+      <div class="h3" style="margin-top:0">Needs you</div>
+      <div class="needs" id="ov-needs"><div class="need">Loading…</div></div>
 
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Email</th>
-          <th>Program</th>
-          <th>Status</th>
-          <th>Purchased</th>
-          <th>Check-Ins</th>
-          <th>Last Check-In</th>
-          <th>Stats</th>
-        </tr>
-      </thead>
-      <tbody id="client-rows"></tbody>
-    </table>
+      <div class="h3">The numbers</div>
+      <div class="tiles" id="ov-tiles"></div>
+
+      <div class="two-col">
+        <div>
+          <div class="h3">Programs</div>
+          <table class="plain">
+            <thead><tr><th>Program</th><th class="num">Price</th><th class="num">Sold</th><th class="num">Active</th></tr></thead>
+            <tbody id="ov-programs"></tbody>
+          </table>
+        </div>
+        <div>
+          <div class="h3">Latest activity</div>
+          <div class="feed" id="ov-feed"></div>
+        </div>
+      </div>
+
+      <div class="h3">Settings</div>
+      <div class="settings-card">
+        <div>
+          <h3 class="settings-title">Require liability waiver at sign-up</h3>
+          <p class="settings-desc">When on, new clients must check the waiver acknowledgment (and read <a href="waiver.html" target="_blank">the waiver</a>) before their account can be created. Leave this off until the waiver has been reviewed by a lawyer.</p>
+        </div>
+        <label class="toggle-switch"><input type="checkbox" id="waiver-toggle"><span class="toggle-slider"></span></label>
+      </div>
+    </section>
+
+    <!-- ═════ CLIENTS ═════ -->
+    <section class="pane" id="pane-clients" hidden>
+      <div class="pane-head">
+        <div>
+          <div class="section-label">Back Office</div>
+          <h1 class="section-title">Clients.</h1>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input type="search" id="cl-search" placeholder="Search name, email or program…" autocomplete="off">
+      </div>
+      <div class="chips" id="cl-chips">
+        <button class="chip on" data-filter="all" type="button">All<span class="n" id="n-all"></span></button>
+        <button class="chip" data-filter="active" type="button">Active<span class="n" id="n-active"></span></button>
+        <button class="chip" data-filter="quiet" type="button">Quiet 5+ days<span class="n" id="n-quiet"></span></button>
+        <button class="chip" data-filter="coaching" type="button">1:1 Coaching<span class="n" id="n-coaching"></span></button>
+        <button class="chip" data-filter="ended" type="button">Ended<span class="n" id="n-ended"></span></button>
+        <button class="chip" data-filter="pending" type="button">No account yet<span class="n" id="n-pending"></span></button>
+      </div>
+      <div class="client-list" id="cl-list"></div>
+
+      <div class="give-card">
+        <div class="settings-title">Give someone access</div>
+        <p class="settings-desc" style="margin-bottom:14px">For comps, swaps, or anyone you want to let in for free. If they already have an account, the program unlocks right away. If not, they can create an account with this email at <span id="signup-url"></span>.</p>
+        <div class="give-row">
+          <input type="email" id="give-email" placeholder="client@email.com" autocomplete="off">
+          <select id="give-program"></select>
+          <button class="btn-primary" id="give-btn" type="button">Give Access</button>
+        </div>
+        <div class="result" id="give-result"></div>
+      </div>
+    </section>
+
+    <!-- ═════ PREVIEW ═════ -->
+    <section class="pane" id="pane-preview" hidden>
+      <div class="pane-head">
+        <div>
+          <div class="section-label">Back Office</div>
+          <h1 class="section-title">Preview.</h1>
+        </div>
+      </div>
+      <p class="sub" style="margin-bottom:18px">See exactly what a client sees, on a phone-sized screen. Preview is read-only, so nothing you tap can change their account.</p>
+      <div class="preview-controls">
+        <select id="pv-client"><option value="">Choose a client…</option></select>
+        <div class="seg" id="pv-page">
+          <button type="button" data-page="dashboard.html" class="on">Program</button>
+          <button type="button" data-page="checkin.html">Check In</button>
+          <button type="button" data-page="nutrition.html">Nutrition</button>
+        </div>
+        <a class="small-btn" id="pv-open" href="#" target="_blank" hidden>Open full screen ↗</a>
+      </div>
+      <div class="phone" id="pv-phone"><div class="phone-empty">Pick a client to see their program, check-in calendar and nutrition log the way they see it.</div></div>
+    </section>
+
+    <!-- ═════ TESTS ═════ -->
+    <section class="pane" id="pane-tests" hidden>
+      <div class="pane-head">
+        <div>
+          <div class="section-label">Back Office</div>
+          <h1 class="section-title">Test Everything.</h1>
+        </div>
+      </div>
+      <p class="sub">Checks every part of The Phenom Regime and shows what works (<span style="color:var(--green)">✓</span>), what to look at (<span style="color:var(--amber)">!</span>) and what's broken (<span style="color:var(--bad)">✕</span>), with the reason. Nothing is changed while it runs.</p>
+      <div class="toolbar" style="margin-top:18px">
+        <button class="btn-primary" id="run-tests" type="button" style="padding:12px 24px">Run All Tests</button>
+        <button class="small-btn" id="copy-tests" type="button" hidden>Copy results</button>
+      </div>
+      <div class="test-summary" id="test-summary"></div>
+      <div id="test-list"></div>
+    </section>
   </div>
 </main>
 
-<div class="modal-overlay" id="stats-modal-overlay">
-  <div class="modal">
-    <div class="modal-title" id="stats-modal-name">Client Stats</div>
-    <div id="stats-modal-body"></div>
-    <div class="modal-actions">
-      <button type="button" class="btn-primary" id="stats-modal-close" style="width:100%;">Close</button>
-    </div>
-  </div>
-</div>
+<!-- framed tabs: the existing admin pages, loaded the first time you open each tab -->
+<div class="frame-wrap" id="frame-inbox" hidden></div>
+<div class="frame-wrap" id="frame-builder" hidden></div>
+<div class="frame-wrap" id="frame-videos" hidden></div>
+
+<!-- client detail drawer -->
+<div class="drawer-bg" id="drawer-bg"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <button class="small-btn drawer-close" id="drawer-close" type="button">Close</button>
+  <div id="drawer-body"></div>
+</aside>
 
 <footer>
   <div class="footer-logo">The Phenom Regime</div>
@@ -175,149 +409,594 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
+<script src="stripe-config.js"></script>
 <script>
-  let allRows = [];
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const money = cents => '$' + (Number(cents || 0) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // log_date comes back as 'YYYY-MM-DD' — read it as a local date, not UTC midnight (which shows a day early here)
+  const localDate = d => { if (!d) return null; if (/^\d{4}-\d{2}-\d{2}$/.test(d)) { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd); } return new Date(d); };
+  const fmtDate = d => d ? localDate(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+  const daysSince = d => { if (!d) return null; const a = localDate(d); a.setHours(0, 0, 0, 0); const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((t - a) / 86400000); };
+  const ago = ts => {
+    if (!ts) return '';
+    const s = (Date.now() - new Date(ts).getTime()) / 1000;
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.floor(s / 60) + 'm ago';
+    if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+    if (s < 86400 * 7) return Math.floor(s / 86400) + 'd ago';
+    return fmtDate(ts);
+  };
+  const isMissingFn = err => !!err && (err.code === 'PGRST202' || /could not find the function/i.test(err.message || ''));
+  const COACHING_ID = 'coaching-1on1';
+  const FRAME_PAGES = { inbox: 'admin-messages.html', builder: 'admin-program-builder.html', videos: 'admin-exercise-catalog.html' };
+  const TABS = ['overview', 'clients', 'inbox', 'builder', 'videos', 'preview', 'tests'];
 
-  async function init() {
-    if (!supabaseClient) {
-      document.getElementById('loading-state').innerHTML = '<p>Account system is not connected yet.</p>';
-      return;
-    }
+  const state = {
+    me: null, programs: [], clients: [], pending: [], overview: null,
+    sqlMissing: false, filter: 'all', loadedAt: 0
+  };
 
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    if (!session) {
-      window.location.href = 'auth.html';
-      return;
-    }
-
-    // Ask the database directly whether this account is an admin. (Don't
-    // infer it from the client list — that list is legitimately empty until
-    // the first real client buys something.) The client list itself is also
-    // protected server-side, so this check is just for showing the right page.
-    const { data: isAdmin } = await supabaseClient.rpc('is_admin');
-
-    document.getElementById('loading-state').style.display = 'none';
-
-    if (!isAdmin) {
-      document.getElementById('denied-state').style.display = 'block';
-      return;
-    }
-
-    const { data, error } = await supabaseClient.rpc('admin_list_clients');
-    if (error) console.error('Could not load clients:', error);
-
-    allRows = data || [];
-    renderRows(allRows);
-    if (allRows.length === 0) {
-      document.getElementById('client-rows').innerHTML =
-        '<tr><td colspan="8" style="color:var(--grey); padding:24px 0;">No clients yet — they\'ll show up here once someone buys a program.</td></tr>';
-    }
-    document.getElementById('admin-content').style.display = 'block';
-
-    await loadWaiverToggle();
+  // ── layout: pin the tab bar under the header ──
+  function placeBars() {
+    const nav = document.querySelector('nav');
+    const h = nav ? nav.getBoundingClientRect().height : 0;
+    $('bo-tabs').style.top = h + 'px';
+    document.documentElement.style.setProperty('--top', (h + $('bo-tabs').offsetHeight) + 'px');
   }
+  placeBars();
+  window.addEventListener('resize', placeBars);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeBars);
+
+  // ═════ START ═════
+  async function init() {
+    if (!supabaseClient) { $('loading-state').innerHTML = '<p>Account system is not connected yet.</p>'; return; }
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (!session) { location.href = 'auth.html'; return; }
+    state.me = session.user;
+
+    const { data: isAdmin } = await supabaseClient.rpc('is_admin');
+    $('loading-state').hidden = true;
+    if (!isAdmin) { $('denied-state').hidden = false; $('bo-tabs').hidden = true; return; }
+
+    $('bo').hidden = false;
+    $('signup-url').textContent = location.origin + location.pathname.replace(/[^/]*$/, '') + 'auth.html';
+
+    await loadBase();
+    route();
+    refreshBadge();
+    setInterval(refreshBadge, 60000);
+    loadWaiverToggle();
+  }
+
+  // Programs + clients + pending sign-ups: used by every tab
+  async function loadBase() {
+    const [progs, list, pend] = await Promise.all([
+      supabaseClient.from('programs').select('*').order('weeks'),
+      supabaseClient.rpc('admin_list_clients'),
+      supabaseClient.rpc('admin_list_pending')
+    ]);
+    state.programs = progs.data || [];
+    state.clients = groupClients(list.data || []).filter(c => c.user_id !== state.me.id);
+    if (isMissingFn(pend.error)) state.sqlMissing = true;
+    state.pending = pend.data || [];
+    state.loadedAt = Date.now();
+    $('sql-note').hidden = !state.sqlMissing;
+
+    $('give-program').innerHTML = state.programs.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+    fillPreviewClients();
+  }
+
+  function groupClients(rows) {
+    const byId = new Map();
+    rows.forEach(r => {
+      let c = byId.get(r.user_id);
+      if (!c) {
+        c = { user_id: r.user_id, email: r.email, full_name: r.full_name, programs: [], checkin_count: Number(r.checkin_count || 0), last_checkin: r.last_checkin, first: r.purchased_at };
+        byId.set(r.user_id, c);
+      }
+      c.programs.push({ id: r.program_id, name: r.program_name, status: r.purchase_status, since: r.purchased_at });
+      if (r.purchased_at && (!c.first || r.purchased_at < c.first)) c.first = r.purchased_at;
+    });
+    return [...byId.values()].map(c => {
+      c.active = c.programs.some(p => p.status === 'active');
+      const ds = daysSince(c.last_checkin);
+      c.quiet = c.active && (ds === null || ds > 5);
+      c.coaching = c.programs.some(p => p.id === COACHING_ID && p.status === 'active');
+      return c;
+    }).sort((a, b) => (b.first || '').localeCompare(a.first || ''));
+  }
+
+  // ═════ ROUTING ═════
+  function route() {
+    const raw = location.hash.slice(1) || 'overview';
+    let [tab, query] = raw.split('?');
+    if (!TABS.includes(tab)) tab = 'overview';
+    const params = new URLSearchParams(query || '');
+
+    document.querySelectorAll('#bo-tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
+    TABS.forEach(t => { const p = $('pane-' + t); if (p) p.hidden = t !== tab; });
+    Object.keys(FRAME_PAGES).forEach(t => { $('frame-' + t).hidden = t !== tab; });
+    document.body.classList.toggle('framed', !!FRAME_PAGES[tab]);
+    const active = document.querySelector('#bo-tabs a.on');
+    if (active) active.scrollIntoView({ block: 'nearest', inline: 'center' });
+
+    if (FRAME_PAGES[tab]) {
+      const want = FRAME_PAGES[tab] + (query ? '?' + query : '');
+      const wrap = $('frame-' + tab);
+      let f = wrap.querySelector('iframe');
+      if (!f) { f = document.createElement('iframe'); f.title = tab; wrap.appendChild(f); }
+      if (f.dataset.src !== want) { f.src = want; f.dataset.src = want; }
+      return;
+    }
+    window.scrollTo(0, 0);
+    if (tab === 'overview') loadOverview();
+    if (tab === 'clients') {
+      if (params.get('filter')) setFilter(params.get('filter'));
+      renderClients();
+      if (params.get('open')) openClient(params.get('open'));
+      if (Date.now() - state.loadedAt > 30000) loadBase().then(renderClients);
+    }
+    if (tab === 'preview') {
+      if (params.get('as')) { $('pv-client').value = params.get('as'); }
+      if (params.get('page')) setPreviewPage(params.get('page'));
+      loadPreview();
+    }
+  }
+  window.addEventListener('hashchange', route);
+
+  // ═════ INBOX BADGE ═════
+  async function refreshBadge() {
+    try {
+      const [overview, inquiries] = await Promise.all([
+        supabaseClient.rpc('admin_message_overview'),
+        supabaseClient.from('inquiries').select('id', { count: 'exact', head: true }).is('read_at', null).eq('flagged', false)
+      ]);
+      const unread = (overview.data || []).reduce((n, c) => n + Number(c.unread_count || 0), 0);
+      const total = unread + (inquiries.count || 0);
+      $('inbox-badge').textContent = total > 99 ? '99+' : String(total);
+      $('inbox-badge').classList.toggle('show', total > 0);
+    } catch (e) { /* the badge is a nice-to-have */ }
+  }
+  window.addEventListener('message', e => {
+    if (e.origin === location.origin && e.data && e.data.type === 'backoffice-refresh-badge') refreshBadge();
+  });
+
+  // ═════ OVERVIEW ═════
+  async function loadOverview() {
+    const [ov, feed, custom] = await Promise.all([
+      supabaseClient.rpc('admin_overview'),
+      supabaseClient.rpc('admin_recent_activity'),
+      supabaseClient.from('program_content').select('user_id').eq('program_id', COACHING_ID).not('user_id', 'is', null)
+    ]);
+    if (isMissingFn(ov.error)) { state.sqlMissing = true; $('sql-note').hidden = false; }
+    state.overview = ov.data || null;
+    const o = state.overview;
+    const withPlan = new Set((custom.data || []).map(r => r.user_id));
+    const needPlan = state.clients.filter(c => c.coaching && !withPlan.has(c.user_id));
+
+    // Needs you
+    const needs = [];
+    if (o) {
+      if (o.unread_messages > 0) needs.push(['', `${o.unread_messages} unread client message${o.unread_messages === 1 ? '' : 's'}`, '#inbox', 'Reply']);
+      if (o.new_inquiries > 0) needs.push(['', `${o.new_inquiries} new coaching application${o.new_inquiries === 1 ? '' : 's'}`, '#inbox?tab=inquiries', 'Review']);
+      if (needPlan.length) needs.push(['', `${needPlan.length} coaching client${needPlan.length === 1 ? ' doesn’t' : 's don’t'} have a custom plan yet`, `#builder?program=${COACHING_ID}&client=${needPlan[0].user_id}`, 'Build']);
+      (o.programs || []).filter(p => p.active > 0 && !p.has_content && p.id !== COACHING_ID)
+        .forEach(p => needs.push(['', `${p.name} has active clients but no workouts`, `#builder?program=${encodeURIComponent(p.id)}`, 'Build']));
+      if (o.awaiting_signup > 0) needs.push(['info', `${o.awaiting_signup} paid or invited but haven’t created an account`, '#clients?filter=pending', 'See who']);
+      if (o.quiet_clients > 0) needs.push(['info', `${o.quiet_clients} active client${o.quiet_clients === 1 ? ' hasn’t' : 's haven’t'} checked in for 5+ days`, '#clients?filter=quiet', 'See who']);
+      if (o.coaching_canceling > 0) needs.push(['info', `${o.coaching_canceling} coaching subscription${o.coaching_canceling === 1 ? ' is' : 's are'} set to cancel`, '#clients?filter=coaching', 'See who']);
+    }
+    $('ov-needs').innerHTML = !o
+      ? `<div class="need"><span class="dot info"></span>${state.sqlMissing ? 'Run the back office SQL to turn this on.' : 'Couldn’t load your numbers. Try Refresh.'}</div>`
+      : needs.length
+        ? needs.map(([cls, text, href, go]) => `<a class="need" href="${href}"><span class="dot ${cls}"></span>${esc(text)}<span class="go">${go} →</span></a>`).join('')
+        : '<div class="need"><span class="dot ok"></span>All caught up. Nothing needs you right now.</div>';
+
+    // Tiles
+    const tiles = o ? [
+      ['Active clients', o.active_clients, `${o.new_clients_30d} new in the last 30 days`],
+      ['Program sales', money(o.program_sales_cents), `${o.refunds} refund${o.refunds === 1 ? '' : 's'} · ${o.free_access} on free access`],
+      ['Coaching / month', money(o.coaching_monthly_cents), `${o.coaching_active} active subscription${o.coaching_active === 1 ? '' : 's'}`],
+      ['Check-ins · 7 days', o.checkins_7d, `${o.checked_in_7d} of ${o.active_clients} clients checked in`]
+    ] : [['Active clients', '—', ''], ['Program sales', '—', ''], ['Coaching / month', '—', ''], ['Check-ins · 7 days', '—', '']];
+    $('ov-tiles').innerHTML = tiles.map(([l, v, s]) => `<div class="tile"><div class="tile-label">${l}</div><div class="tile-value">${esc(v)}</div><div class="tile-sub">${esc(s)}</div></div>`).join('');
+
+    // Programs
+    const progRows = o ? o.programs : state.programs.map(p => ({ ...p, sold: '—', active: '—' }));
+    $('ov-programs').innerHTML = progRows.map(p => `<tr>
+      <td>${esc(p.name)}</td>
+      <td class="num">${money(p.price_cents)}${p.id === COACHING_ID ? '<span style="color:var(--grey)">/mo</span>' : ''}</td>
+      <td class="num">${esc(p.sold)}</td><td class="num">${esc(p.active)}</td></tr>`).join('');
+
+    // Feed
+    const labels = { purchase: 'New client', paid_no_account: 'Paid', invited: 'Invited', checkin: 'Check-in', message: 'Message', inquiry: 'Application' };
+    const rows = feed.data || [];
+    $('ov-feed').innerHTML = rows.length ? rows.map(r => {
+      const href = r.kind === 'message' ? `#inbox?client=${r.user_id}` : r.kind === 'inquiry' ? '#inbox?tab=inquiries'
+        : r.user_id ? `#clients?open=${r.user_id}` : '#clients?filter=pending';
+      return `<a class="feed-row" href="${href}" style="text-decoration:none"><span class="feed-kind">${labels[r.kind] || esc(r.kind)}</span>
+        <span class="feed-main"><b>${esc(r.who)}</b> · ${esc(r.detail || '')}</span><span class="feed-when">${ago(r.happened_at)}</span></a>`;
+    }).join('') : `<div class="feed-row"><span class="feed-main">${state.sqlMissing ? 'Run the back office SQL to see activity.' : 'Nothing yet.'}</span></div>`;
+  }
+  $('ov-refresh').addEventListener('click', () => { loadBase().then(loadOverview); refreshBadge(); });
 
   async function loadWaiverToggle() {
-    const { data } = await supabaseClient
-      .from('app_settings')
-      .select('value')
-      .eq('key', 'waiver_enabled')
-      .single();
-    document.getElementById('waiver-toggle').checked = data?.value === 'true';
+    const { data } = await supabaseClient.from('app_settings').select('value').eq('key', 'waiver_enabled').maybeSingle();
+    $('waiver-toggle').checked = data?.value === 'true';
   }
-
-  document.getElementById('waiver-toggle').addEventListener('change', async (e) => {
-    const newValue = e.target.checked ? 'true' : 'false';
-    const { error } = await supabaseClient
-      .from('app_settings')
-      .update({ value: newValue, updated_at: new Date().toISOString() })
+  $('waiver-toggle').addEventListener('change', async e => {
+    const { error } = await supabaseClient.from('app_settings')
+      .update({ value: e.target.checked ? 'true' : 'false', updated_at: new Date().toISOString() })
       .eq('key', 'waiver_enabled');
-
-    if (error) {
-      // Revert the visual toggle if the save failed (e.g. RLS somehow blocked it).
-      e.target.checked = !e.target.checked;
-      alert('Could not update the setting — please try again.');
-    }
+    if (error) { e.target.checked = !e.target.checked; alert('Could not update the setting — please try again.'); }
   });
 
-  function renderRows(rows) {
-    const tbody = document.getElementById('client-rows');
-    tbody.innerHTML = '';
-    const today = new Date();
+  // ═════ CLIENTS ═════
+  function setFilter(f) {
+    state.filter = f;
+    document.querySelectorAll('#cl-chips .chip').forEach(c => c.classList.toggle('on', c.dataset.filter === f));
+  }
+  $('cl-chips').addEventListener('click', e => {
+    const chip = e.target.closest('.chip'); if (!chip) return;
+    setFilter(chip.dataset.filter); renderClients();
+  });
+  $('cl-search').addEventListener('input', renderClients);
 
-    rows.forEach(row => {
-      const tr = document.createElement('tr');
+  function renderClients() {
+    const q = $('cl-search').value.trim().toLowerCase();
+    const counts = {
+      all: state.clients.length,
+      active: state.clients.filter(c => c.active).length,
+      quiet: state.clients.filter(c => c.quiet).length,
+      coaching: state.clients.filter(c => c.coaching).length,
+      ended: state.clients.filter(c => !c.active).length,
+      pending: state.pending.length
+    };
+    Object.entries(counts).forEach(([k, n]) => { $('n-' + k).textContent = n; });
 
-      const lastCheckin = row.last_checkin ? new Date(row.last_checkin) : null;
-      const daysSince = lastCheckin ? Math.floor((today - lastCheckin) / 86400000) : null;
-      const staleClass = (daysSince !== null && daysSince > 5) ? 'stale-checkin' : '';
+    if (state.filter === 'pending') return renderPending(q);
 
-      tr.innerHTML = `
-        <td>${row.full_name || '<span style="color:var(--grey);">—</span>'}</td>
-        <td>${row.email}</td>
-        <td>${row.program_name}</td>
-        <td><span class="status-pill status-${row.purchase_status}">${row.purchase_status}</span></td>
-        <td>${row.purchased_at ? new Date(row.purchased_at).toLocaleDateString() : '—'}</td>
-        <td>${row.checkin_count}</td>
-        <td class="${staleClass}">${lastCheckin ? lastCheckin.toLocaleDateString() : 'Never'}</td>
-        <td><button type="button" class="view-stats-link" data-user-id="${row.user_id}" data-name="${(row.full_name || row.email).replace(/"/g, '&quot;')}">View</button></td>
-      `;
-      tbody.appendChild(tr);
+    const list = state.clients.filter(c => {
+      if (state.filter === 'active' && !c.active) return false;
+      if (state.filter === 'quiet' && !c.quiet) return false;
+      if (state.filter === 'coaching' && !c.coaching) return false;
+      if (state.filter === 'ended' && c.active) return false;
+      if (!q) return true;
+      return (c.full_name || '').toLowerCase().includes(q) || (c.email || '').toLowerCase().includes(q)
+        || c.programs.some(p => (p.name || '').toLowerCase().includes(q));
     });
 
-    tbody.querySelectorAll('.view-stats-link').forEach(btn => {
-      btn.addEventListener('click', () => openStatsModal(btn.dataset.userId, btn.dataset.name));
-    });
+    $('cl-list').innerHTML = list.length ? list.map(c => {
+      const ds = daysSince(c.last_checkin);
+      const last = c.last_checkin ? (ds === 0 ? 'Checked in today' : ds === 1 ? 'Checked in yesterday' : `Last check-in ${ds}d ago`) : 'Never checked in';
+      return `<button type="button" class="client-row" data-id="${esc(c.user_id)}">
+        <div class="cr-who"><div class="cr-name">${esc(c.full_name || c.email)}</div>${c.full_name ? `<div class="cr-email">${esc(c.email)}</div>` : ''}</div>
+        <div class="cr-progs">${c.programs.map(p => `<span class="pill ${p.status === 'active' ? 'active' : 'ended'}">${esc(shortName(p.name))}</span>`).join('')}</div>
+        <div class="cr-email-col cr-email">${c.checkin_count} check-in${c.checkin_count === 1 ? '' : 's'}</div>
+        <div class="cr-last ${c.quiet ? 'stale' : ''}">${last}</div>
+      </button>`;
+    }).join('') : `<div class="client-row" style="cursor:default"><span class="sub">${state.clients.length ? 'No clients match.' : 'No clients yet — they’ll show up here once someone buys a program.'}</span></div>`;
   }
 
-  async function openStatsModal(userId, name) {
-    document.getElementById('stats-modal-name').textContent = name;
-    const bodyEl = document.getElementById('stats-modal-body');
-    bodyEl.innerHTML = '<p class="stats-empty">Loading...</p>';
-    document.getElementById('stats-modal-overlay').classList.add('open');
+  function shortName(n) { return String(n || '').replace(/^The /, '').replace(/\s*\(.*\)\s*$/, ''); }
 
-    const { data } = await supabaseClient
-      .from('client_settings')
-      .select('age, height_inches, current_weight_lbs, goal_weight_lbs, goal_body_fat_percentage')
-      .eq('user_id', userId)
-      .maybeSingle();
+  function renderPending(q) {
+    if (state.sqlMissing) { $('cl-list').innerHTML = '<div class="client-row" style="cursor:default"><span class="sub">Run the back office SQL to see who hasn’t made an account yet.</span></div>'; return; }
+    const list = state.pending.filter(p => !q || p.email.toLowerCase().includes(q) || (p.program_name || '').toLowerCase().includes(q));
+    $('cl-list').innerHTML = list.length ? list.map(p => `<div class="client-row" style="cursor:default">
+        <div class="cr-who"><div class="cr-name">${esc(p.email)}</div><div class="cr-email">${p.paid ? 'Paid' : 'Invited by you'} ${ago(p.created_at)}</div></div>
+        <div class="cr-progs"><span class="pill ${p.paid ? 'active' : 'free'}">${esc(shortName(p.program_name))}</span></div>
+        <div class="cr-email-col"></div>
+        <div><button type="button" class="small-btn red" data-remove-email="${esc(p.email)}" data-remove-program="${esc(p.program_id)}" data-paid="${p.paid ? 1 : 0}">Remove</button></div>
+      </div>`).join('')
+      : '<div class="client-row" style="cursor:default"><span class="sub">Everyone who paid has created their account.</span></div>';
+  }
 
-    if (!data || (!data.age && !data.height_inches && !data.current_weight_lbs && !data.goal_weight_lbs && !data.goal_body_fat_percentage)) {
-      bodyEl.innerHTML = '<p class="stats-empty">This client hasn\'t added any stats or goals yet.</p>';
+  $('cl-list').addEventListener('click', async e => {
+    const rm = e.target.closest('[data-remove-email]');
+    if (rm) {
+      const paid = rm.dataset.paid === '1';
+      const msg = paid
+        ? `${rm.dataset.removeEmail} PAID for this program but hasn't made an account. Removing it means they can't sign up for it. Only do this after a refund. Remove?`
+        : `Remove the invite for ${rm.dataset.removeEmail}?`;
+      if (!confirm(msg)) return;
+      rm.disabled = true;
+      const { error } = await supabaseClient.rpc('admin_set_access', { target_email: rm.dataset.removeEmail, target_program: rm.dataset.removeProgram, give: false });
+      if (error) { alert(error.message); rm.disabled = false; return; }
+      await loadBase(); renderClients();
       return;
     }
+    const row = e.target.closest('.client-row[data-id]');
+    if (row) openClient(row.dataset.id);
+  });
 
-    const heightStr = data.height_inches ? `${Math.floor(data.height_inches / 12)}'${data.height_inches % 12}"` : '—';
-    bodyEl.innerHTML = `
-      <div class="stats-row"><span class="stats-row-label">Age</span><span class="stats-row-value">${data.age || '—'}</span></div>
-      <div class="stats-row"><span class="stats-row-label">Height</span><span class="stats-row-value">${heightStr}</span></div>
-      <div class="stats-row"><span class="stats-row-label">Current Weight</span><span class="stats-row-value">${data.current_weight_lbs ? data.current_weight_lbs + ' lbs' : '—'}</span></div>
-      <div class="stats-row"><span class="stats-row-label">Goal Weight</span><span class="stats-row-value">${data.goal_weight_lbs ? data.goal_weight_lbs + ' lbs' : '—'}</span></div>
-      <div class="stats-row"><span class="stats-row-label">Goal Body Fat %</span><span class="stats-row-value">${data.goal_body_fat_percentage ? data.goal_body_fat_percentage + '%' : '—'}</span></div>
-    `;
+  // Give access form
+  $('give-btn').addEventListener('click', async () => {
+    const email = $('give-email').value.trim();
+    const program = $('give-program').value;
+    const out = $('give-result');
+    out.className = 'result'; out.textContent = '';
+    if (!email) { out.className = 'result bad'; out.textContent = 'Enter an email first.'; return; }
+    $('give-btn').disabled = true;
+    const { data, error } = await supabaseClient.rpc('admin_set_access', { target_email: email, target_program: program, give: true });
+    $('give-btn').disabled = false;
+    if (error) { out.className = 'result bad'; out.textContent = isMissingFn(error) ? 'Run the back office SQL first (see the note at the top).' : error.message; return; }
+    const progName = (state.programs.find(p => p.id === program) || {}).name || program;
+    out.className = 'result ok';
+    out.textContent = data.result === 'granted'
+      ? `${progName} is unlocked for ${email}. They'll see it next time they open My Program.`
+      : `${email} doesn't have an account yet. They can now create one with this email, and ${progName} will be waiting.`;
+    $('give-email').value = '';
+    await loadBase(); renderClients();
+  });
+
+  // ── client detail drawer ──
+  function closeDrawer() {
+    $('drawer').classList.remove('open'); $('drawer-bg').classList.remove('open'); $('drawer').setAttribute('aria-hidden', 'true');
+    if (/open=/.test(location.hash)) history.replaceState(null, '', '#clients');
+  }
+  $('drawer-close').addEventListener('click', closeDrawer);
+  $('drawer-bg').addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+  async function openClient(id) {
+    const base = state.clients.find(c => c.user_id === id);
+    $('drawer-body').innerHTML = '<p class="sub">Loading…</p>';
+    $('drawer').classList.add('open'); $('drawer-bg').classList.add('open'); $('drawer').setAttribute('aria-hidden', 'false');
+    $('drawer').scrollTop = 0;
+
+    const { data: d, error } = await supabaseClient.rpc('admin_client_detail', { target: id });
+    if (error || !d) {
+      const fallbackPrograms = base ? base.programs.map(p => `<div class="d-prog"><div class="d-prog-top"><span class="d-prog-name">${esc(p.name)}</span><span class="pill ${p.status === 'active' ? 'active' : 'ended'}">${esc(p.status)}</span></div></div>`).join('') : '';
+      $('drawer-body').innerHTML = `<div class="d-name">${esc(base ? base.full_name || base.email : 'Client')}</div>
+        <div class="d-email">${esc(base ? base.email : '')}</div>
+        <div class="note" style="margin-top:18px">${isMissingFn(error) ? 'Run the back office SQL to see this client’s full details and change their access.' : 'Couldn’t load this client. ' + esc(error ? error.message : '')}</div>
+        ${fallbackPrograms}`;
+      return;
+    }
+    renderClientDetail(d);
   }
 
-  document.getElementById('stats-modal-close').addEventListener('click', () => {
-    document.getElementById('stats-modal-overlay').classList.remove('open');
+  function renderClientDetail(d) {
+    const s = d.settings || {};
+    const height = s.height_inches ? `${Math.floor(s.height_inches / 12)}'${s.height_inches % 12}"` : '—';
+    const owned = new Set((d.purchases || []).filter(p => p.status === 'active').map(p => p.program_id));
+    const addable = state.programs.filter(p => !owned.has(p.id));
+    const hasActive = owned.size > 0;
+
+    const progHtml = (d.purchases || []).map(p => {
+      const active = p.status === 'active';
+      const meta = [];
+      meta.push(`Since ${fmtDate(p.since)}`);
+      if (p.free_access) meta.push('Free access (given by you)');
+      if (p.subscription) {
+        meta.push(p.cancel_at_period_end ? `Canceling · access ends ${fmtDate(p.current_period_end)}` : p.current_period_end ? `Renews ${fmtDate(p.current_period_end)}` : 'Monthly subscription');
+        if (p.stripe_customer_id) meta.push(`<a href="https://dashboard.stripe.com/customers/${encodeURIComponent(p.stripe_customer_id)}" target="_blank" rel="noopener">Billing in Stripe ↗</a>`);
+      }
+      if (p.program_id === COACHING_ID) meta.push(p.has_custom_plan ? 'Custom plan ✓' : '<span style="color:var(--amber)">No custom plan yet</span>');
+      const actions = [];
+      if (p.program_id === COACHING_ID || p.has_custom_plan) actions.push(`<a class="small-btn" href="#builder?program=${encodeURIComponent(p.program_id)}&client=${d.user_id}">${p.has_custom_plan ? 'Edit plan' : 'Build plan'}</a>`);
+      actions.push(active
+        ? `<button type="button" class="small-btn red" data-act="end" data-program="${esc(p.program_id)}" data-sub="${p.subscription ? 1 : 0}">End access</button>`
+        : `<button type="button" class="small-btn" data-act="give" data-program="${esc(p.program_id)}">Give access again</button>`);
+      return `<div class="d-prog"><div class="d-prog-top"><span class="d-prog-name">${esc(p.program_name)}</span>
+          <span class="pill ${active ? (p.free_access ? 'free' : 'active') : 'ended'}">${active ? (p.free_access ? 'free' : 'active') : esc(p.status)}</span></div>
+        <div class="d-prog-meta">${meta.join(' · ')}</div>
+        <div class="d-actions" style="margin:10px 0 0">${actions.join('')}</div></div>`;
+    }).join('');
+
+    const checkins = (d.recent_checkins || []).map(c => `<div class="ci"><b>${fmtDate(c.date)}</b> · ${c.exercises} exercise${c.exercises === 1 ? '' : 's'}${c.notes ? `<div class="ci-notes">“${esc(c.notes)}”</div>` : ''}</div>`).join('');
+
+    $('drawer-body').innerHTML = `
+      <div class="d-name">${esc(d.full_name || d.email)}</div>
+      <div class="d-email">${esc(d.email)} · joined ${fmtDate(d.joined_at)}${d.last_sign_in ? ` · last seen ${ago(d.last_sign_in)}` : ''}</div>
+      <div class="d-actions">
+        <a class="small-btn" href="#inbox?client=${d.user_id}">Message${d.unread_messages ? ` (${d.unread_messages} unread)` : ''}</a>
+        ${hasActive ? `<a class="small-btn" href="#preview?as=${d.user_id}">Preview as client</a>` : ''}
+      </div>
+
+      <div class="d-stats">
+        <div class="d-stat"><div class="tile-label">Check-ins</div><div class="tile-value">${d.checkin_count}</div><div class="tile-sub">${d.checkins_30d} in 30 days</div></div>
+        <div class="d-stat"><div class="tile-label">Food logs</div><div class="tile-value">${d.food_days_30d}</div><div class="tile-sub">days in 30</div></div>
+        <div class="d-stat"><div class="tile-label">Waiver</div><div class="tile-value" style="font-size:1.1rem;margin-top:12px">${d.waiver_accepted_at ? 'Signed' : '—'}</div><div class="tile-sub">${d.waiver_accepted_at ? fmtDate(d.waiver_accepted_at) : 'not on file'}</div></div>
+      </div>
+
+      <div class="h3">Programs</div>
+      ${progHtml || '<p class="sub">No programs.</p>'}
+      ${addable.length ? `<div class="give-row" style="margin-top:12px">
+          <select id="d-add-program">${addable.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
+          <button type="button" class="small-btn" data-act="add">Give access</button></div>` : ''}
+      <div class="result" id="d-result"></div>
+
+      <div class="h3">Stats &amp; goals</div>
+      <div class="kv"><span>Age</span><span>${esc(s.age || '—')}</span></div>
+      <div class="kv"><span>Height</span><span>${height}</span></div>
+      <div class="kv"><span>Current weight</span><span>${s.current_weight_lbs ? esc(s.current_weight_lbs) + ' lbs' : '—'}</span></div>
+      <div class="kv"><span>Goal weight</span><span>${s.goal_weight_lbs ? esc(s.goal_weight_lbs) + ' lbs' : '—'}</span></div>
+      <div class="kv"><span>Goal body fat</span><span>${s.goal_body_fat_percentage ? esc(s.goal_body_fat_percentage) + '%' : '—'}</span></div>
+
+      <div class="h3">Recent check-ins</div>
+      ${checkins || '<p class="sub">No check-ins yet.</p>'}
+    `;
+
+    $('drawer-body').querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', async () => {
+      const act = btn.dataset.act;
+      const program = act === 'add' ? $('d-add-program').value : btn.dataset.program;
+      const progName = (state.programs.find(p => p.id === program) || {}).name || program;
+      if (act === 'end') {
+        const extra = btn.dataset.sub === '1' ? '\n\nThis does NOT stop their Stripe billing. Cancel the subscription in Stripe too (use the "Billing in Stripe" link).' : '';
+        if (!confirm(`End ${d.full_name || d.email}'s access to ${progName}? They'll be locked out of it right away.${extra}`)) return;
+      }
+      btn.disabled = true;
+      const { error } = await supabaseClient.rpc('admin_set_access', { target_email: d.email, target_program: program, give: act !== 'end' });
+      if (error) { btn.disabled = false; $('d-result').className = 'result bad'; $('d-result').textContent = error.message; return; }
+      await loadBase(); renderClients();
+      const { data: fresh } = await supabaseClient.rpc('admin_client_detail', { target: d.user_id });
+      if (fresh) renderClientDetail(fresh);
+      $('d-result').className = 'result ok';
+      $('d-result').textContent = act === 'end' ? `Access to ${progName} ended.` : `${progName} unlocked.`;
+    }));
+  }
+
+  // ═════ PREVIEW ═════
+  function fillPreviewClients() {
+    const sel = $('pv-client'); const keep = sel.value;
+    const list = state.clients.filter(c => c.active);
+    sel.innerHTML = '<option value="">Choose a client…</option>' + list.map(c => `<option value="${esc(c.user_id)}">${esc(c.full_name || c.email)}</option>`).join('');
+    if (keep) sel.value = keep;
+  }
+  function setPreviewPage(page) {
+    document.querySelectorAll('#pv-page button').forEach(b => b.classList.toggle('on', b.dataset.page === page));
+  }
+  function loadPreview() {
+    const id = $('pv-client').value;
+    const page = (document.querySelector('#pv-page button.on') || {}).dataset?.page || 'dashboard.html';
+    if (!id) {
+      $('pv-open').hidden = true;
+      $('pv-phone').innerHTML = '<div class="phone-empty">Pick a client to see their program, check-in calendar and nutrition log the way they see it.</div>';
+      return;
+    }
+    const url = `${page}?as=${encodeURIComponent(id)}`;
+    $('pv-open').href = url; $('pv-open').hidden = false;
+    let f = $('pv-phone').querySelector('iframe');
+    if (!f) { $('pv-phone').innerHTML = ''; f = document.createElement('iframe'); f.title = 'Client preview'; $('pv-phone').appendChild(f); }
+    if (f.dataset.src !== url) { f.src = url; f.dataset.src = url; }
+  }
+  $('pv-client').addEventListener('change', () => { history.replaceState(null, '', '#preview' + ($('pv-client').value ? '?as=' + $('pv-client').value : '')); loadPreview(); });
+  $('pv-page').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setPreviewPage(b.dataset.page); loadPreview(); });
+
+  // ═════ TESTS ═════
+  // Each test returns { s: 'pass' | 'warn' | 'fail', d: 'reason' }. None of them change anything.
+  const pass = d => ({ s: 'pass', d }), warn = d => ({ s: 'warn', d }), fail = d => ({ s: 'fail', d });
+  const TESTS = [
+    ['Basics', 'Connected to the database', async () => {
+      if (!supabaseClient) return fail('supabase-config.js has no project URL or key');
+      const { error } = await supabaseClient.from('programs').select('id', { head: true, count: 'exact' });
+      return error ? fail(error.message) : pass('Supabase answered');
+    }],
+    ['Basics', 'You’re signed in as an admin', async () => {
+      const { data, error } = await supabaseClient.rpc('is_admin');
+      if (error) return fail(error.message);
+      return data ? pass(state.me.email) : fail('this account isn’t in the admins table');
+    }],
+    ['Basics', 'Back office database functions', async () => {
+      const { data, error } = await supabaseClient.rpc('admin_overview');
+      if (isMissingFn(error)) return fail('not installed: run _backend/back-office.sql in Supabase → SQL Editor');
+      if (error) return fail(error.message);
+      return data ? pass('installed and answering') : fail('returned nothing');
+    }],
+    ['Programs', 'Every program has a Stripe payment link', async () => {
+      const links = (typeof STRIPE_PAYMENT_LINKS !== 'undefined') ? STRIPE_PAYMENT_LINKS : {};
+      const missing = state.programs.filter(p => !links[p.id]);
+      if (!state.programs.length) return fail('no programs found');
+      return missing.length ? warn('no link in stripe-config.js for: ' + missing.map(p => p.name).join(', ')) : pass(state.programs.length + ' programs, all linked');
+    }],
+    ['Programs', 'Every program has workouts', async () => {
+      const { data, error } = await supabaseClient.from('program_content').select('program_id, content').is('user_id', null);
+      if (error) return fail(error.message);
+      const filled = new Set((data || []).filter(r => Array.isArray(r.content) && r.content.length).map(r => r.program_id));
+      const missing = state.programs.filter(p => p.id !== COACHING_ID && !filled.has(p.id));
+      return missing.length ? warn('no workouts saved for: ' + missing.map(p => p.name).join(', ')) : pass('all programs have workouts');
+    }],
+    ['Programs', 'Coaching clients have a custom plan', async () => {
+      const coaching = state.clients.filter(c => c.coaching);
+      if (!coaching.length) return pass('no active coaching clients');
+      const { data, error } = await supabaseClient.from('program_content').select('user_id').eq('program_id', COACHING_ID).not('user_id', 'is', null);
+      if (error) return fail(error.message);
+      const has = new Set((data || []).map(r => r.user_id));
+      const without = coaching.filter(c => !has.has(c.user_id));
+      return without.length ? warn('waiting on a plan: ' + without.map(c => c.full_name || c.email).join(', ')) : pass(coaching.length + ' coaching client(s), all with plans');
+    }],
+    ['Clients', 'Client list loads', async () => {
+      const { error } = await supabaseClient.rpc('admin_list_clients');
+      return error ? fail(error.message) : pass(state.clients.length + ' client(s)');
+    }],
+    ['Clients', 'Paid buyers have made accounts', async () => {
+      const { data, error } = await supabaseClient.rpc('admin_list_pending');
+      if (isMissingFn(error)) return warn('needs the back office SQL');
+      if (error) return fail(error.message);
+      const stale = (data || []).filter(p => p.paid && daysSince(p.created_at) > 3);
+      return stale.length ? warn(`${stale.length} paid 3+ days ago and still haven’t signed up: ` + stale.map(p => p.email).join(', ')) : pass((data || []).length ? 'recent buyers only' : 'nobody waiting');
+    }],
+    ['Clients', 'Check-ins are being logged', async () => {
+      const { data, error } = await supabaseClient.from('workout_logs').select('log_date').order('log_date', { ascending: false }).limit(1);
+      if (error) return fail(error.message);
+      if (!data || !data.length) return state.clients.length ? warn('no check-ins logged yet') : pass('no clients yet');
+      const ds = daysSince(data[0].log_date);
+      return ds > 7 ? warn(`last check-in from anyone was ${ds} days ago`) : pass(`last check-in ${ds === 0 ? 'today' : ds + 'd ago'}`);
+    }],
+    ['Inbox', 'Client messages load', async () => {
+      const { data, error } = await supabaseClient.rpc('admin_message_overview');
+      return error ? fail(error.message) : pass((data || []).length + ' thread(s)');
+    }],
+    ['Inbox', 'Coaching applications load', async () => {
+      const { error } = await supabaseClient.from('inquiries').select('id, flagged', { head: true, count: 'exact' });
+      if (error && /flagged/.test(error.message)) return fail('spam filter column missing: run _backend/fix-inquiry-spam.sql');
+      return error ? fail(error.message) : pass('applications readable');
+    }],
+    ['Builder', 'Exercise library', async () => {
+      const { count, error } = await supabaseClient.from('exercise_catalog').select('id', { head: true, count: 'exact' });
+      if (error) return fail(error.message);
+      return count ? pass(count + ' exercises') : warn('the exercise library is empty');
+    }],
+    ['Settings', 'Waiver setting', async () => {
+      const { data, error } = await supabaseClient.from('app_settings').select('value').eq('key', 'waiver_enabled').maybeSingle();
+      if (error) return fail(error.message);
+      if (!data) return warn('setting row missing in app_settings');
+      return pass(data.value === 'true' ? 'on: clients sign the waiver at sign-up' : 'off');
+    }],
+    ...['stripe-webhook', 'cancel-subscription', 'checkin-reminders', 'swift-action'].map(fn => ['Server', `“${fn}” function is deployed`, async () => {
+      try {
+        const r = await fetch(`${SUPABASE_URL}/functions/v1/${fn}`, { method: 'OPTIONS' });
+        return r.status === 404 ? fail('not deployed in Supabase → Edge Functions') : pass('deployed');
+      } catch (e) {
+        return warn('couldn’t check from the browser; confirm it’s listed in Supabase → Edge Functions');
+      }
+    }]),
+    ['Pages', 'Client pages are online', async () => {
+      const pages = ['index.html', 'auth.html', 'dashboard.html', 'checkin.html', 'nutrition.html', 'messages.html', 'account.html', 'preview-as.js', 'site.css'];
+      const results = await Promise.all(pages.map(p => fetch(p, { method: 'HEAD', cache: 'no-store' }).then(r => [p, r.ok]).catch(() => [p, false])));
+      const bad = results.filter(r => !r[1]).map(r => r[0]);
+      return bad.length ? fail('not loading: ' + bad.join(', ')) : pass(pages.length + ' files load');
+    }]
+  ];
+
+  let lastResults = [];
+  $('run-tests').addEventListener('click', async () => {
+    $('run-tests').disabled = true; $('copy-tests').hidden = true;
+    $('test-summary').textContent = 'Running…';
+    lastResults = TESTS.map(([g, n]) => ({ g, n, s: 'run', d: '' }));
+    const draw = () => {
+      $('test-list').innerHTML = lastResults.map(r => `<div class="test-row"><span class="test-mark ${r.s}">${{ pass: '✓', warn: '!', fail: '✕', run: '…' }[r.s]}</span>
+        <div><span class="test-group">${esc(r.g)}</span><span class="test-name">${esc(r.n)}</span>${r.d ? `<div class="test-detail">${esc(r.d)}</div>` : ''}</div></div>`).join('');
+    };
+    draw();
+    await loadBase();
+    await Promise.all(TESTS.map(async ([, , fn], i) => {
+      try { Object.assign(lastResults[i], await fn()); }
+      catch (e) { Object.assign(lastResults[i], fail(e && e.message ? e.message : String(e))); }
+      draw();
+    }));
+    const n = s => lastResults.filter(r => r.s === s).length;
+    $('test-summary').textContent = `${n('pass')} working · ${n('warn')} to look at · ${n('fail')} broken`;
+    $('run-tests').disabled = false; $('copy-tests').hidden = false;
+  });
+  $('copy-tests').addEventListener('click', () => {
+    const text = 'The Phenom Regime — test results ' + new Date().toLocaleString() + '\n' +
+      lastResults.map(r => `${{ pass: '✓', warn: '!', fail: '✕', run: '…' }[r.s]} ${r.g}: ${r.n}${r.d ? ' — ' + r.d : ''}`).join('\n');
+    navigator.clipboard.writeText(text).then(() => { $('copy-tests').textContent = 'Copied'; setTimeout(() => { $('copy-tests').textContent = 'Copy results'; }, 1500); });
   });
 
-  document.getElementById('search-input').addEventListener('input', (e) => {
-    const q = e.target.value.toLowerCase();
-    const filtered = allRows.filter(r =>
-      (r.full_name || '').toLowerCase().includes(q) ||
-      r.email.toLowerCase().includes(q) ||
-      r.program_name.toLowerCase().includes(q)
-    );
-    renderRows(filtered);
-  });
-
-  document.getElementById('logout-link').addEventListener('click', async (e) => {
+  $('logout-link').addEventListener('click', async e => {
     e.preventDefault();
     if (supabaseClient) await supabaseClient.auth.signOut();
-    window.location.href = 'index.html';
+    location.href = 'index.html';
   });
 
   init();
+})();
 </script>
 </body>
 </html>

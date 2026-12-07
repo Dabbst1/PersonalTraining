@@ -217,6 +217,13 @@
     }
 
     document.getElementById('inbox-content').style.display = 'block';
+
+    // Deep links from the back office: ?client=<id> opens that thread,
+    // ?tab=inquiries opens Coaching Inquiries.
+    const params = new URLSearchParams(location.search);
+    if (params.get('tab') === 'inquiries') document.getElementById('tab-inquiries').click();
+    else if (params.get('client')) await selectClient(params.get('client'));
+
     pollTimer = setInterval(async () => {
       await loadClientList();
       await loadInquiries();

@@ -181,6 +181,17 @@
     document.getElementById('loading-state').style.display = 'none';
     document.getElementById('builder-content').style.display = 'block';
 
+    // Deep links from the back office: ?program=<id>&client=<id> opens
+    // that client's custom plan for that program.
+    const params = new URLSearchParams(location.search);
+    const pSel = document.getElementById('program-select');
+    const cSel = document.getElementById('client-select');
+    if (params.get('program') && [...pSel.options].some(o => o.value === params.get('program'))) pSel.value = params.get('program');
+    if (params.get('client') && [...cSel.options].some(o => o.value === params.get('client'))) {
+      cSel.value = params.get('client');
+      loadClientStatsPanel();
+    }
+
     await loadContentForSelection();
   }
 
